@@ -8,6 +8,7 @@
 #include "pxr/usd/ar/packageUtils.h"
 #include "pxr/usd/ar/resolvedPath.h"
 #include "pxr/usd/ar/resolver.h"
+#include "pxr/usd/usdShade/udimUtils.h"
 #if defined(HDUE_HOUDINI)
 #include <IMG/IMG_File.h>
 #include <IMG/IMG_Plane.h>
@@ -165,6 +166,9 @@ std::string cachedConversion(const std::string& file, const std::string& key,
     const auto token = file.find("<UDIM>");
     if (token == std::string::npos) {
         images.emplace_back(file, "");
+    } else if (ArIsPackageRelativePath(file)) {
+        // A package is no folder to list: USD names the tiles it holds.
+        images = UsdShadeUdimUtils::ResolveUdimTilePaths(file, {});
     } else {
         const std::filesystem::path prefix(file.substr(0, token));
         const auto head = prefix.filename().string(), tail = file.substr(token + 6);
