@@ -293,6 +293,7 @@
  "opacity-and-glass-translucency-method": [
   "Raster (default)",
   "Ray Traced",
+  "Ray Traced, Use Ray Traced Refraction",
   "Path Tracer"
  ],
  "opacity-and-glass-transmission-depth": [

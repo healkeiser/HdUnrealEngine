@@ -34,21 +34,27 @@ def Scope "scene"
 
 over "World"
 {
-    # Each softbox's backplane is a grey card in the plane of its rect light: the Path Tracer's shadow rays toward the
-    # light hit it, half blocking the light, and glossy surfaces reflect the cards as hard-edged grey shapes.
+    # Each softbox's backplane is a grey card a hundredth of a millimetre behind its rect light, and UE's shadow rays
+    # end further behind a light than that: the Path Tracer's by 0.004 cm (ApplyRayBias, RayTracingCommon.ush), Lumen's
+    # surface cache's by up to 2 cm (GetCardBiasForShadowing against the 1 cm end bias). The cards then block their own
+    # lights. 3 cm behind (the emitters' units are centimetres), they do not.
     over "lights"
     {
         over "emitterLeft"
         {
-            over "backplane" (active = false)
+            over "backplane"
             {
+                double3 xformOp:translate = (-3, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
             }
         }
 
         over "emitterTop"
         {
-            over "backplane" (active = false)
+            over "backplane"
             {
+                double3 xformOp:translate = (0, 3, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
             }
         }
     }
