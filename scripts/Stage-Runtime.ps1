@@ -31,7 +31,7 @@ if (-not (Test-Path -LiteralPath $Smoke)) {
     # The Houdini-only path skips Build-Host.ps1; the smoke host needs no OpenUSD.
     # Keep an existing Build-Host.ps1 configuration instead of disabling Hydra in its cache.
     if (-not (Test-Path -LiteralPath (Join-Path $HostBuild 'CMakeCache.txt'))) {
-        & cmake -S $TaskRoot -B $HostBuild -G 'Visual Studio 17 2022' -A x64 -DHDUE_BUILD_HYDRA=OFF
+        & cmake -S $TaskRoot -B $HostBuild -G (Get-HdUEGenerator) -A x64 -DHDUE_BUILD_HYDRA=OFF
         if ($LASTEXITCODE) { throw 'CMake configuration failed.' }
     }
     & cmake --build $HostBuild --config Release --target hdue_backend_smoke

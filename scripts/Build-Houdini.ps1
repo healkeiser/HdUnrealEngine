@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $HoudiniRoot = Get-HdUELocalPath -Key houdini_root -Value $HoudiniRoot
 $Build = Get-HdUELocalPath -Key houdini_build_root -Value $BuildDirectory
 $TaskRoot = Split-Path -Parent $PSScriptRoot
-& cmake -S $TaskRoot -B $Build -G 'Visual Studio 17 2022' -A x64 "-DHDUE_HOUDINI_ROOT=$HoudiniRoot"
+& cmake -S $TaskRoot -B $Build -G (Get-HdUEGenerator) -A x64 "-DHDUE_HOUDINI_ROOT=$HoudiniRoot"
 if ($LASTEXITCODE) { throw 'Houdini SDK configuration failed.' }
 & cmake --build $Build --config Release --parallel 8
 if ($LASTEXITCODE) { throw 'Houdini delegate build failed.' }

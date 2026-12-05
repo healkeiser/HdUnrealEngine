@@ -32,6 +32,12 @@ function Get-HdUELocalPath {
     throw "Configure $Key in .local/paths.json, set $($Variables[$Key]), or pass the corresponding script parameter."
 }
 
+# CMake's generator: Visual Studio 2022 unless CMAKE_GENERATOR names another (a machine with Visual Studio 2026 only
+# sets 'Visual Studio 18 2026'). CMake itself ignores that variable once -G is passed.
+function Get-HdUEGenerator {
+    if ($env:CMAKE_GENERATOR) { $env:CMAKE_GENERATOR } else { 'Visual Studio 17 2022' }
+}
+
 # The .uproject a script was given: the file itself, or the one inside a folder (an error unless it holds exactly one).
 function Resolve-HdUEUProject {
     param([Parameter(Mandatory = $true)][string]$ProjectPath)
