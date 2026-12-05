@@ -32,6 +32,8 @@ The graph is written as a MaterialX document (`export_usd_materialx.py`): Materi
 
 UE 5.8.4's `place2d` rotates by `rotate`/360 radians instead of `rotate` degrees: its `MX_Place2D` function scales the angle to turns for UE's Rotator, which reads radians (`UMaterialExpressionRotator::Compile`). `HdUEImportMaterialX` multiplies the input by 2π after the import, as it corrects UE's normal-map scale. `samples/materialx/procedural.usda` (place2d rotated 30 degrees, Houdini's checkers node, a mix) is the check: `tests/husk_prepared_materials.py` renders it translated and imported, and `Launch-Houdini.ps1 -TestKind materialx-live -InputUsd samples\materialx\procedural.usda` prepares an edit of it in the viewport.
 
+UE 5.8.4's `Substrate-StandardSurface-Translucent` function switches its `Refraction (IOR)` output on Path Tracing Quality: 1 outside the Path Tracer, and in it a reroute named SpecularIOR that reads the function's `specular` input (the weight), not `specular_IOR` (`MF_Substrate_OpenPBR_Translucent` reads `specular_ior` there). With specular 1 the Path Tracer bent nothing. `HdUECorrectRefractionIOR` (`Refraction.h`) puts a switch of its own on the Refraction pin, on the Standard Surface masters and on imported graphs: the function's output outside the Path Tracer, and in it what feeds `specular_IOR`, or 1 for a `thin_walled` surface (the Path Tracer refracts a thin shell like a solid otherwise). `materialx/transmission_ior` is the check.
+
 ## Reference-safe MaterialX sample
 
 Use `samples/materialx/showcase_solaris.usda` with Solaris Asset Reference. Its single default prim contains geometry, materials, lights, and cameras, and uses Y-up/meters. All 21 meshes retain bindings when referenced below another prim.

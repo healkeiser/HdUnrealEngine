@@ -1,5 +1,6 @@
 #include "HdUEPrepareCommandlet.h"
 #include "IdSwitch.h"
+#include "Refraction.h"
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -179,7 +180,7 @@ UMaterial* CreateSurface(const TCHAR* Name, EBlendMode Blend, UTexture* LinearWh
     };
     if (Material && Material->GetBlendMode() == Blend && Material->GetUsageByFlag(MATUSAGE_InstancedStaticMeshes) &&
         Material->TwoSided == TwoSided &&
-        HasParameter(Material, Layered ? TEXT("StandardSurfaceVersion6") : TEXT("PreviewSurfaceVersion6")) &&
+        HasParameter(Material, Layered ? TEXT("StandardSurfaceVersion7") : TEXT("PreviewSurfaceVersion6")) &&
         Material->GetUsageByFlag(MATUSAGE_Nanite))
         for (const auto& Expression : Material->GetExpressionCollection().Expressions)
             if (Expression->IsA<UMaterialExpressionPerInstanceCustomData3Vector>()) return Material;
@@ -348,7 +349,7 @@ UMaterial* CreateSurface(const TCHAR* Name, EBlendMode Blend, UTexture* LinearWh
     // the function's "Refraction (IOR)").
     const bool Transmissive = Layered && Blend == BLEND_TranslucentColoredTransmittance;
     if (Layered) {
-        Scalar(TEXT("StandardSurfaceVersion6"),
+        Scalar(TEXT("StandardSurfaceVersion7"),
                1.f);  // unconnected marker: bump the name when this graph changes, to regenerate
         auto* Call = Add(NewObject<UMaterialExpressionMaterialFunctionCall>(Material));
         Call->SetMaterialFunction(LoadObject<UMaterialFunction>(
@@ -419,10 +420,12 @@ UMaterial* CreateSurface(const TCHAR* Name, EBlendMode Blend, UTexture* LinearWh
             // UE's own code names the front output either way (InterchangeMaterialXPipeline.cpp: "renamed somehow").
             FrontOutput = FMath::Max(
                 0, Output({TEXT("Substrate StandardSurface Translucent"), TEXT("Substrate StandardSurface Opaque")}));
-            if (const int32 Refraction = Output({TEXT("Refraction (IOR)")}); Refraction != INDEX_NONE)
+            if (const int32 Refraction = Output({TEXT("Refraction (IOR)")}); Refraction != INDEX_NONE) {
                 Data->Refraction.Connect(Refraction, Call);
-            else
+                HdUECorrectRefractionIOR(Material);  // the Path Tracer refracts by specular_IOR
+            } else {
                 UE_LOG(LogTemp, Error, TEXT("Substrate translucent standard_surface has no Refraction (IOR) output"));
+            }
         }
     } else {
         // Metalness workflow, with ior as the dielectric specular level (the backend converts ior to it).

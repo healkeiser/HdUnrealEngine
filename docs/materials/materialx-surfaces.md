@@ -29,7 +29,7 @@ If a graph uses a node outside the list below, two images read through different
 | --- | --- | --- | --- |
 | **Specular** `specular` × **Specular Color** `specular_color` | `specular_weight` × `specular_color` | 1 × (1, 1, 1) | Specular tint: 0 removes the base's highlight. Anything but white uses UE's layered Standard Surface function. A see-through material (**Opacity** below 1) ignores it |
 | **Specular Roughness** `specular_roughness` | `specular_roughness` | 0.2 | Roughness |
-| **Specular IOR** `specular_IOR` | `specular_ior` | 1.5 | Dielectric reflectance, as Preview Surface **IOR** |
+| **Specular IOR** `specular_IOR` | `specular_ior` | 1.5 | Dielectric reflectance, as Preview Surface **IOR**. With **Transmission**, how much glass bends light in the Path Tracer |
 
 Anisotropy is not translated.
 
@@ -46,7 +46,7 @@ Anisotropy is not translated.
 
 </div>
 
-Above 0, the surface refracts: hdUE uses UE's translucent Standard Surface material, as Interchange imports a transmissive MaterialX surface, in Realtime and in the Path Tracer. `transmission_color` tints the light passing through and `transmission_depth` (scene units) is the distance at which it reaches that colour. See [Opacity and glass](opacity-and-glass.md) for the settings, figures and recipes.
+Above 0, the surface lets light through: hdUE uses UE's translucent Standard Surface material, as Interchange imports a transmissive MaterialX surface, in Realtime and in the Path Tracer. The Path Tracer bends the light by **Specular IOR**; Realtime does not bend it ([Refraction](opacity-and-glass.md#refraction)). `transmission_color` tints the light passing through and `transmission_depth` (scene units) is the distance at which it reaches that colour. See [Opacity and glass](opacity-and-glass.md) for the settings, figures and recipes.
 
 ## Subsurface
 

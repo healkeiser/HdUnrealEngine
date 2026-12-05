@@ -2,6 +2,7 @@
 #include "WetMaterials.h"
 #include "IdSwitch.h"
 #include "HairUsage.h"
+#include "Refraction.h"
 #include "HdUEMaterialXAssetsPipeline.h"
 #include "InterchangeManager.h"
 #include "InterchangeSourceData.h"
@@ -344,6 +345,7 @@ int32 UHdUEImportMaterialXCommandlet::Main(const FString& Params) {
             Entry->SetNumberField(TEXT("normal_scale_corrections"), CorrectNormalScale(Material));
             Entry->SetNumberField(TEXT("place2d_rotation_corrections"), CorrectPlace2DRotation(Material));
             Entry->SetNumberField(TEXT("flakes"), ReplaceFlakeMarkers(Material));
+            Entry->SetBoolField(TEXT("refraction_correction"), HdUECorrectRefractionIOR(Material));
             // ID passes switch the material to its ID emission instead of swapping it (false: it keeps the swap).
             Entry->SetBoolField(TEXT("id_switch"), HdUEAddIdSwitch(Material));
             Material->PostEditChange();

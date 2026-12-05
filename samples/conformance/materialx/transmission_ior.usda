@@ -1,0 +1,263 @@
+#usda 1.0
+(
+    doc = """specular_IOR bends the light a transmissive standard_surface lets through. Three glass balls before a distant
+backdrop, red on the left and blue on the right. In the Path Tracer the solid ball of IOR 1.5 (top) is a lens: it shows
+the backdrop mirrored, blue on its left. The thin_walled ball of IOR 1.5 (middle) is a shell without thickness and the
+ball of IOR 1 (bottom) has the index of air: both bend nothing. In Realtime every ball shows the backdrop straight: UE's
+Substrate standard_surface function gives a refraction index of 1 outside the Path Tracer, as its Interchange import
+does."""
+    customLayerData = {
+        string conformance = """{
+ "schema": "MaterialX",
+ "feature": "specular_IOR refraction (transmission)",
+ "frames": 1,
+ "checks": [
+  {
+   "name": "Path Tracer, IOR 1.5: the ball mirrors the backdrop (blue on its left)",
+   "modes": [
+    "pathtraced"
+   ],
+   "ratio": [
+    {
+     "region": [
+      -0.8,
+      2.9000000000000004,
+      -0.3,
+      3.5
+     ],
+     "channel": 2
+    },
+    {
+     "region": [
+      -0.8,
+      2.9000000000000004,
+      -0.3,
+      3.5
+     ],
+     "channel": 0
+    }
+   ],
+   "min": 4
+  },
+  {
+   "name": "Path Tracer, IOR 1.5: red on the ball's right",
+   "modes": [
+    "pathtraced"
+   ],
+   "ratio": [
+    {
+     "region": [
+      0.3,
+      2.9000000000000004,
+      0.8,
+      3.5
+     ],
+     "channel": 0
+    },
+    {
+     "region": [
+      0.3,
+      2.9000000000000004,
+      0.8,
+      3.5
+     ],
+     "channel": 2
+    }
+   ],
+   "min": 4
+  },
+  {
+   "name": "Realtime, IOR 1.5: the backdrop shows straight (red on the ball's left)",
+   "modes": [
+    "realtime"
+   ],
+   "ratio": [
+    {
+     "region": [
+      -0.8,
+      2.9000000000000004,
+      -0.3,
+      3.5
+     ],
+     "channel": 0
+    },
+    {
+     "region": [
+      -0.8,
+      2.9000000000000004,
+      -0.3,
+      3.5
+     ],
+     "channel": 2
+    }
+   ],
+   "min": 4
+  },
+  {
+   "name": "thin_walled, IOR 1.5: a shell bends nothing (red on its left)",
+   "ratio": [
+    {
+     "region": [
+      -0.8,
+      -0.3,
+      -0.3,
+      0.3
+     ],
+     "channel": 0
+    },
+    {
+     "region": [
+      -0.8,
+      -0.3,
+      -0.3,
+      0.3
+     ],
+     "channel": 2
+    }
+   ],
+   "min": 4
+  },
+  {
+   "name": "IOR 1 bends nothing (red on the ball's left)",
+   "ratio": [
+    {
+     "region": [
+      -0.8,
+      -3.5,
+      -0.3,
+      -2.9000000000000004
+     ],
+     "channel": 0
+    },
+    {
+     "region": [
+      -0.8,
+      -3.5,
+      -0.3,
+      -2.9000000000000004
+     ],
+     "channel": 2
+    }
+   ],
+   "min": 4
+  }
+ ]
+}"""
+    }
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 1
+    endTimeCode = 1
+    timeCodesPerSecond = 24
+    renderSettingsPrimPath = "/Render/Settings"
+    subLayers = [@../common/stage.usda@]
+)
+def Material "Red"
+{
+    token outputs:surface.connect = </Red/S.outputs:surface>
+    def Shader "S"
+    {
+        uniform token info:id = "UsdPreviewSurface"
+        color3f inputs:diffuseColor = (0, 0, 0)
+        color3f inputs:emissiveColor = (1, 0, 0)
+        token outputs:surface
+    }
+}
+def Material "Blue"
+{
+    token outputs:surface.connect = </Blue/S.outputs:surface>
+    def Shader "S"
+    {
+        uniform token info:id = "UsdPreviewSurface"
+        color3f inputs:diffuseColor = (0, 0, 0)
+        color3f inputs:emissiveColor = (0, 0, 1)
+        token outputs:surface
+    }
+}
+def Material "Glass"
+{
+    token outputs:mtlx:surface.connect = </Glass/S.outputs:out>
+    def Shader "S"
+    {
+        uniform token info:id = "ND_standard_surface_surfaceshader"
+        float inputs:base = 0
+        float inputs:specular_roughness = 0
+        float inputs:specular_IOR = 1.5
+        float inputs:transmission = 1
+        token outputs:out
+    }
+}
+def Material "Air"
+{
+    token outputs:mtlx:surface.connect = </Air/S.outputs:out>
+    def Shader "S"
+    {
+        uniform token info:id = "ND_standard_surface_surfaceshader"
+        float inputs:base = 0
+        float inputs:specular_roughness = 0
+        float inputs:specular_IOR = 1
+        float inputs:transmission = 1
+        token outputs:out
+    }
+}
+def Material "Shell"
+{
+    token outputs:mtlx:surface.connect = </Shell/S.outputs:out>
+    def Shader "S"
+    {
+        uniform token info:id = "ND_standard_surface_surfaceshader"
+        float inputs:base = 0
+        float inputs:specular_roughness = 0
+        float inputs:specular_IOR = 1.5
+        bool inputs:thin_walled = 1
+        float inputs:transmission = 1
+        token outputs:out
+    }
+}
+def Mesh "Left" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+    int[] faceVertexCounts = [4]
+    int[] faceVertexIndices = [0, 1, 2, 3]
+    point3f[] points = [(-40, -40, -30), (0, -40, -30), (0, 40, -30), (-40, 40, -30)]
+    uniform token subdivisionScheme = "none"
+    rel material:binding = </Red>
+}
+def Mesh "Right" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+    int[] faceVertexCounts = [4]
+    int[] faceVertexIndices = [0, 1, 2, 3]
+    point3f[] points = [(0, -40, -30), (40, -40, -30), (40, 40, -30), (0, 40, -30)]
+    uniform token subdivisionScheme = "none"
+    rel material:binding = </Blue>
+}
+def Sphere "Lens" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+    double radius = 1.4
+    double3 xformOp:translate = (0, 3.2, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+    rel material:binding = </Glass>
+}
+def Sphere "Thin" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+    double radius = 1.4
+    double3 xformOp:translate = (0, 0, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+    rel material:binding = </Shell>
+}
+def Sphere "Straight" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+    double radius = 1.4
+    double3 xformOp:translate = (0, -3.2, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+    rel material:binding = </Air>
+}

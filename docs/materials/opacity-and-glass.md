@@ -1,6 +1,6 @@
 # Opacity and glass
 
-UE has three ways to let the background through a surface, and hdUE picks one from the material: a partly present surface (translucent), a cutout (masked), or glass that refracts (transmission). Only transmission bends light.
+UE has three ways to let the background through a surface, and hdUE picks one from the material: a partly present surface (translucent), a cutout (masked), or glass (transmission). Only transmission bends light, and only in the Path Tracer: see [Refraction](#refraction).
 
 The figures on this page use the shader ball (`samples/docs/lookdev.usda`). Below: Preview Surface at opacity 0.2, then Standard Surface with transmission 1 (Realtime, Ray Traced translucency).
 
@@ -13,7 +13,7 @@ The figures on this page use the shader ball (`samples/docs/lookdev.usda`). Belo
 | Preview Surface **Opacity** below 1, **Opacity Threshold** 0 | Translucent | No | Thin films, holograms, fades |
 | Preview Surface **Opacity Threshold** above 0 | Masked: cut at the threshold | No | Leaves, fences, cut-out cards |
 | MaterialX **Opacity** (`opacity`, `geometry_opacity`) textured or below 1 | Masked: cut at 0.3333 | No | Foliage from MaterialX |
-| MaterialX **Transmission** above 0 | Translucent Standard Surface, with refraction | Yes | Glass, water, liquids, plastics |
+| MaterialX **Transmission** above 0 | Translucent Standard Surface, with refraction | In the Path Tracer | Glass, water, liquids, plastics |
 | `displayOpacity` on a prim with no material | Translucent | No | Quick previews |
 
 A Standard Surface with transmission is never cut out by its `opacity`. An OpenPBR surface with a `geometry_opacity` cutout ignores its transmission.
@@ -24,7 +24,7 @@ See [Preview Surface](preview-surface.md#opacity) for the opacity inputs, with f
 
 1. Build a **MaterialX Standard Surface** in a Karma Material Builder or Material Library.
 2. Set **Transmission** to 1 and **Base** to 0. Glass gets its colour from transmission, not from the base.
-3. Set **Specular IOR**: 1.5 for glass, 1.33 for water.
+3. Set **Specular IOR**: 1.5 for glass, 1.33 for water. It sets how strong the reflection is and, in the Path Tracer, how much the glass bends light.
 4. In Realtime, set **Translucency Method** (`unreal:postProcess:TranslucencyType`, hdUE Render Settings > Rendering Features > Translucency) to **Ray Traced**.
 
 ## Translucency Method
@@ -40,11 +40,21 @@ See [Preview Surface](preview-surface.md#opacity) for the opacity inputs, with f
 
 </div>
 
-How UE draws translucent surfaces in Realtime. **Raster** draws them over the scene; refraction is a screen-space offset. **Ray Traced** traces refraction and reflection rays through them and comes much closer to the Path Tracer. The Path Tracer always traces glass.
+How UE draws translucent surfaces in Realtime. **Raster** draws them over the scene. **Ray Traced** traces reflection rays and the rays that pass through them, and comes much closer to the Path Tracer. Neither bends what shows through the glass (see [Refraction](#refraction)). The Path Tracer always traces glass.
 
 <div class="hdue-figure" data-figure="opacity-and-glass-translucency-method"></div>
 
 With Ray Traced, its section shows UE's own settings: [Max. Primary Hit Events](../reference/render-settings/rendering-features.md#unreal-postprocess-raytracingtranslucencymaxprimaryhitevents) (default 4), [Max. Secondary Hit Events](../reference/render-settings/rendering-features.md#unreal-postprocess-raytracingtranslucencymaxsecondaryhitevents) (default 2) and [Use Ray Traced Refraction](../reference/render-settings/rendering-features.md#unreal-postprocess-raytracingtranslucencyuseraytracedrefraction) (default off: refraction stays a screen-space effect). Ray Traced costs more GPU time than Raster.
+
+## Refraction
+
+Refraction is the bending of light where it enters and leaves glass. **Specular IOR** (`specular_IOR`, default 1.5) is the index of refraction: 1 bends nothing, 1.33 is water, 1.5 is glass.
+
+In the Path Tracer, solid glass bends light by its **Specular IOR**: a glass ball is a lens and shows what is behind it mirrored and upside down.
+
+In Realtime, glass does not bend light, with either **Translucency Method**: UE's Standard Surface material gives it a refraction index of 1 outside the Path Tracer, and hdUE follows UE. **Specular IOR** still sets how strong the reflection is. To judge the bending, render with the Path Tracer.
+
+A **thin_walled** surface never bends light: it is a shell without thickness, like a window pane made of one quad or a soap bubble.
 
 ## Specular Roughness
 
@@ -116,12 +126,16 @@ How to get these looks on a MaterialX Standard Surface. Inputs not listed stay a
 | --- | --- | --- |
 | Glass shows bright rims or a flat overlay in Realtime, but looks right in the Path Tracer | **Translucency Method** is Raster | Set it to **Ray Traced** |
 | A see-through surface does not refract | It uses Preview Surface **Opacity**, which is presence | Use MaterialX **Transmission** |
+| Glass does not bend what is behind it, whatever its **Specular IOR** | **Render Mode** is Realtime: UE's glass bends light in the Path Tracer only | Render with the Path Tracer ([Refraction](#refraction)) |
+| Glass does not bend light in the Path Tracer | The material is **thin_walled**, or its **Specular IOR** is 1 | Turn **thin_walled** off on a closed, solid object; set the IOR |
+| Everything behind a window pane is shifted or distorted in the Path Tracer | The pane is a single surface without **thin_walled**: light enters the glass and never leaves it | Turn **thin_walled** on, or model the pane with thickness |
 | Frosted glass loses its refraction above a roughness | Ray Traced translucency fades out above **Max Roughness** (0.6) | Raise **Max Roughness**, or check in the Path Tracer |
 | A prim's `displayOpacity` varies per point but renders uniform, with a warning | A material carries one opacity | Bind a material with an opacity texture |
 | Cutout foliage thins with distance in Realtime | Distant pixels read smaller mips | See [Preview Surface troubleshooting](preview-surface.md#troubleshooting) |
 
 ## Unreal Engine and Karma
 
-- Transmission follows UE's Interchange import of MaterialX: the translucent Standard Surface function, coloured transmittance, refraction from the material's IOR. UE's Path Tracer refracts only with that refraction method, which hdUE uses.
+- Transmission follows UE's Interchange import of MaterialX: the translucent Standard Surface function, coloured transmittance, refraction by index. UE's Path Tracer refracts only with that refraction method, which hdUE uses.
+- UE 5.8.4's Standard Surface function reads the Path Tracer's refraction index from the specular weight instead of `specular_IOR`; hdUE gives the Path Tracer `specular_IOR`. Outside the Path Tracer the function sets the index to 1, which hdUE keeps: Karma bends light through glass in its viewport too, hdUE's Realtime does not.
 - A Preview Surface with partial opacity keeps about 0.8 of Karma's Fresnel reflections at its rims, since UE's opacity fades the whole surface.
 - MaterialX cutouts use UE's clip value 0.3333; Karma renders fractional coverage.
