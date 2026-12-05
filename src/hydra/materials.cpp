@@ -14,7 +14,8 @@
 
 PXR_NAMESPACE_OPEN_SCOPE
 namespace {
-// Numeric types convert (an int thin_walled, a double ior); a colour on a scalar input uses its mean (opacity).
+// Numeric types convert (an int thin_walled, a double ior); a colour on a scalar input uses its mean (opacity), and a
+// scalar on a colour input fills its channels (a constant float through ND_convert_float_color3).
 template <class T>
 T value(const VtValue& v, T fallback) {
     if constexpr (std::is_same_v<T, float>)
@@ -22,6 +23,9 @@ T value(const VtValue& v, T fallback) {
             const auto c = v.UncheckedGet<GfVec3f>();
             return (c[0] + c[1] + c[2]) / 3;
         }
+    if constexpr (std::is_same_v<T, GfVec3f>)
+        if (!v.IsHolding<GfVec3f>() && v.CanCast<float>())
+            return GfVec3f(VtValue::Cast<float>(v).UncheckedGet<float>());
     if (v.IsHolding<T>()) return v.UncheckedGet<T>();
     return v.CanCast<T>() ? VtValue::Cast<T>(v).template UncheckedGet<T>() : fallback;
 }
@@ -243,6 +247,11 @@ private:
             else
                 source.constant = param(node, input);
         };
+        // An unauthored input reads its nodedef default: Hydra passes authored inputs only.
+        const auto constant = [&](const char* input, float fallback) {
+            const auto v = param(node, input);
+            return v.IsEmpty() ? GfVec4f(fallback) : vec4(v);
+        };
         const auto starts = [&](const char* prefix) { return TfStringStartsWith(type, prefix); };
         if (type == "UsdUVTexture" || starts("ND_image_") || starts("ND_tiledimage_")) {
             const auto file = param(node, "file");
@@ -332,19 +341,33 @@ private:
         } else if (starts("ND_multiply_") && (!connection(node, "in1") || !connection(node, "in2"))) {
             const char* driven = connection(node, "in1") ? "in1" : "in2";
             const char* other = driven[2] == '1' ? "in2" : "in1";
-            const auto factor = param(node, other);
-            // MaterialX defaults: in1 0, in2 1 (stdlib_defs.mtlx ND_multiply_*); Hydra passes authored inputs only.
-            affine(factor.IsEmpty() ? GfVec4f(other[2] == '1' ? 0.f : 1.f) : vec4(factor), GfVec4f(0));
+            // MaterialX defaults: in1 0, in2 1 (stdlib_defs.mtlx ND_multiply_*).
+            affine(constant(other, other[2] == '1' ? 0.f : 1.f), GfVec4f(0));
             upstream(driven);
+        } else if ((starts("ND_add_") || starts("ND_subtract_")) &&
+                   (!connection(node, "in1") || !connection(node, "in2"))) {
+            // in1 + in2 and in1 - in2 with one driven input: an offset, negated when the image is subtracted.
+            // MaterialX defaults both inputs to 0 (stdlib_defs.mtlx).
+            const bool first = !connection(node, "in2");
+            const float sign = starts("ND_subtract_") ? -1.f : 1.f;
+            const auto offset = constant(first ? "in2" : "in1", 0);
+            affine(GfVec4f(first ? 1.f : sign), first ? offset * sign : offset);
+            upstream(first ? "in1" : "in2");
+        } else if (starts("ND_remap_") && !connection(node, "inlow") && !connection(node, "inhigh") &&
+                   !connection(node, "outlow") && !connection(node, "outhigh")) {
+            // outlow + (in - inlow) * (outhigh - outlow) / (inhigh - inlow) (stdlib_ng.mtlx NG_remap_*; ranges
+            // default to 0..1): how a height map is centred or rescaled before it displaces.
+            const auto inLow = constant("inlow", 0), outLow = constant("outlow", 0);
+            GfVec4f gain = constant("outhigh", 1) - outLow;
+            const auto range = constant("inhigh", 1) - inLow;
+            for (int i = 0; i < 4; ++i) gain[i] = range[i] != 0 ? gain[i] / range[i] : 0;
+            affine(gain, outLow - mul(inLow, gain));
+            upstream("in");
         } else if (starts("ND_mix_") && type.find("shader") == std::string::npos && !TfStringEndsWith(type, "df") &&
                    int(!!connection(node, "fg")) + !!connection(node, "bg") + !!connection(node, "mix") == 1) {
             // bg + (fg - bg) * mix, UE's Lerp (Interchange's MaterialX: A = bg, B = fg, Alpha = mix): an affine of
             // the one input a texture drives. Unauthored inputs are 0.
-            const auto input = [&](const char* name) {
-                const auto v = param(node, name);
-                return v.IsEmpty() ? GfVec4f(0) : vec4(v);
-            };
-            const auto fg = input("fg"), bg = input("bg"), mix = input("mix");
+            const auto fg = constant("fg", 0), bg = constant("bg", 0), mix = constant("mix", 0);
             if (connection(node, "mix")) {
                 affine(fg - bg, bg);
                 upstream("mix");
@@ -634,19 +657,24 @@ const HdMaterialNode2* surface(const HdMaterialNetwork2& network) {
         if (node.nodeTypeId == TfToken("UsdPreviewSurface")) return &node;
     return nullptr;
 }
-// MaterialX displacement (ND_displacement_float): displacement * scale along the normal. UsdPreviewSurface reads its
-// own.
+// MaterialX displacement: displacement * scale along the normal. UsdPreviewSurface reads its own.
+// ND_displacement_vector3 (what Houdini writes when a colour image drives the node) displaces by its first component,
+// as UE's Interchange imports it: both nodedefs map to MX_Displacement, whose displacement input is a scalar
+// (InterchangeMaterialXPipeline.cpp), and UE truncates a float3 to its first component (EMaterialCastFlags::ValidCast).
 void readDisplacement(const HdMaterialNetwork2& network, HdUEMaterialData& data) {
     const auto terminal = network.terminals.find(HdMaterialTerminalTokens->displacement);
     const auto node =
         terminal == network.terminals.end() ? network.nodes.end() : network.nodes.find(terminal->second.upstreamNode);
     if (node == network.nodes.end() || !TfStringStartsWith(node->second.nodeTypeId.GetString(), "ND_displacement_"))
         return;
-    if (node->second.nodeTypeId != TfToken("ND_displacement_float")) {
-        data.warnings.push_back("MaterialX vector displacement is not translated");
-        return;
+    SurfaceReader reader(network, node->second, data);
+    if (node->second.nodeTypeId == TfToken("ND_displacement_float"))
+        reader.read("displacement", data.displacement, HDUE_TEXTURE_DISPLACEMENT);
+    else {
+        GfVec3f vector(0);
+        reader.read("displacement", vector, HDUE_TEXTURE_DISPLACEMENT);  // an image keeps its first channel (mask)
+        data.displacement = vector[0];
     }
-    SurfaceReader(network, node->second, data).read("displacement", data.displacement, HDUE_TEXTURE_DISPLACEMENT);
     const float scale = value(param(node->second, "scale"), 1.f);
     auto& texture = data.textures[HDUE_TEXTURE_DISPLACEMENT];
     data.displacement *= scale;

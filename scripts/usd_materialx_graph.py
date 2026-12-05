@@ -459,8 +459,12 @@ def needs_import(graph):
         if path in terminals:
             continue
         identity = node["id"]
-        if identity.startswith("ND_multiply_"):
-            # A multiply by a constant scales its other input; by another node it is a product hdUE does not form.
+        arithmetic = ("ND_multiply_", "ND_add_", "ND_subtract_", "ND_remap_")
+        if identity.startswith(arithmetic) and "vector2" in identity:
+            # Arithmetic on texture coordinates: render time transforms them through place2d only.
+            return True
+        if identity.startswith(arithmetic[:3]):
+            # A constant factor or offset scales or shifts the other input; two nodes combine as hdUE does not.
             if all("node" in node["inputs"].get(i, {}) for i in ("in1", "in2")):
                 return True
         elif identity.startswith("ND_mix_") and not identity.endswith(
@@ -472,8 +476,10 @@ def needs_import(graph):
             )
             if sum(driven) != 1:
                 return True
-        elif identity.startswith(("ND_place2d_", "UsdTransform2d")):
-            # The render-time translation reads a transform's inputs as constants.
+        elif identity.startswith(
+            ("ND_remap_", "ND_place2d_", "UsdTransform2d")
+        ):
+            # The render-time translation reads a remap's ranges and a transform's inputs as constants.
             if any(
                 "node" in item
                 for name, item in node["inputs"].items()

@@ -146,6 +146,29 @@ class NeedsImportTests(unittest.TestCase):
         self.assertTrue(
             needs_import(self.graph(surface="ND_gltf_pbr_surfaceshader"))
         )
+        # add, subtract and a remap with constant ranges shift and scale the one input a node drives.
+        both = {"in1": {"node": "/N1"}, "in2": {"node": "/N2"}}
+        for identity in ("ND_add_float", "ND_subtract_color3"):
+            self.assertFalse(
+                needs_import(self.graph((identity, {"in2": {"node": "/N1"}})))
+            )
+            self.assertTrue(needs_import(self.graph((identity, both))))
+        ranges = {"in": {"node": "/N1"}, "outlow": {"value": -0.5}}
+        self.assertFalse(needs_import(self.graph(("ND_remap_float", ranges))))
+        self.assertTrue(
+            needs_import(
+                self.graph(("ND_remap_float", {"outhigh": {"node": "/N1"}}))
+            )
+        )
+        # On texture coordinates they are UV transforms, which render time reads from place2d only.
+        for identity in (
+            "ND_multiply_vector2",
+            "ND_add_vector2",
+            "ND_remap_vector2",
+        ):
+            self.assertTrue(
+                needs_import(self.graph((identity, {"in1": {"node": "/N1"}})))
+            )
 
     def test_what_the_render_time_translation_would_drop(self):
         place = ("ND_place2d_vector2", {"scale": {"value": [2.0, 2.0]}})

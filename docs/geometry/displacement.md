@@ -10,9 +10,13 @@ A flat plate displaced by a 128 x 128 bump texture, at three heights (Path Trace
 
 1. Connect a height to the material's displacement:
     - UsdPreviewSurface: its **Displacement** input (`inputs:displacement`), a distance in the mesh's units.
-    - MaterialX: an `ND_displacement_float` node on the material's displacement output. The height is its `displacement` times its `scale`.
+    - MaterialX: a **MaterialX Displacement** node on the material's displacement output. The height is its `displacement` times its `scale`.
 2. For a texture, read it with a UsdUVTexture (or MaterialX image) through the mesh's UVs. Its **Scale** sets the height: the sample's texture at scale 0.6 raises the white bumps 0.6 m.
 3. Render. There is no setting to turn on: every mesh whose material displaces is displaced.
+
+A **MaterialX Image** at its default signature (Color) makes Houdini write a vector displacement (`ND_displacement_vector3`). hdUE displaces along the normal by the image's first channel (red), as UE's MaterialX importer reads it: a grey height map gives the same result as with the Float signature.
+
+Between the image and the displacement, the height can be rescaled: **Multiply**, **Add** or **Subtract** with a constant, **Remap** with constant ranges (for example to -0.5..0.5, to centre the height) and the other [nodes hdUE translates](../materials/materialx-surfaces.md#nodes-hdue-translates).
 
 ## How the mesh is diced
 
@@ -43,7 +47,8 @@ The dicing is uniform over the mesh, not adaptive to the camera: a mesh far from
 | No displacement; the log warns "cannot displace with ..." | The texture cannot be read, or the mesh lacks the UVs it reads | Fix the path; add the UV primvar the texture reads |
 | Displacement is soft or stair-stepped | A small texture limits dicing, or the mesh reached the one-million-triangle limit | Use a larger texture; split the mesh |
 | Cracks open along edges | Hard edges (split normals) move apart | Use smooth normals across the edge, or a subdivision mesh |
-| A MaterialX vector displacement does nothing | Only float displacement (`ND_displacement_float`) is translated; a warning names it | Convert to a float height |
+| No displacement; the log warns "MaterialX node ... is not translated" | The height comes through a node hdUE does not evaluate for displacement (a noise, a ramp, a product of two textures) | Bake the height to a texture |
+| A vector displacement map moves the surface only along its normals | hdUE reads the first component as a height, as UE's MaterialX importer does (its displacement input is a scalar) | Use a height map |
 | A wet surface is not displaced | Meshes with wet surface effects keep their points | Remove the wet surface from that mesh |
 
 ## Unreal Engine and Karma

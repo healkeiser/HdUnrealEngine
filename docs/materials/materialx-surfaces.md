@@ -149,6 +149,8 @@ Each surface input is a constant or reaches an image through these nodes. Anythi
 | **Extract** | Picks one channel (alpha for cutouts: Image color4 → Extract index 3) |
 | **Normal Map** | Tangent-space decode, with its `scale` |
 | **Multiply** by a constant | Scales the texture |
+| **Add**, **Subtract** with a constant | Offsets the texture (a constant minus the texture negates it) |
+| **Remap** with constant ranges | Rescales and offsets the texture |
 | **Mix** with one of `fg`, `bg`, `mix` connected | Offsets and scales that input |
 | **Convert**, **Dot**, **Constant** | Passed through, or the value |
 

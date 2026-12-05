@@ -97,9 +97,16 @@ CASES = [
         "Integers",
         "(2 + 3) as a float, times 0.1",
         {
+            # Both inputs driven: with a constant one, hdUE folds the add at render time and UE imports nothing.
+            "two": ("ND_constant_integer", {"value": "int 2"}, {"out": "int"}),
+            "three": (
+                "ND_constant_integer",
+                {"value": "int 3"},
+                {"out": "int"},
+            ),
             "add": (
                 "ND_add_integer",
-                {"in1": "int 2", "in2": "int 3"},
+                {"in1": "int <two>", "in2": "int <three>"},
                 {"out": "int"},
             ),
             "f": ("ND_convert_integer_float", {"in": "int <add>"}),

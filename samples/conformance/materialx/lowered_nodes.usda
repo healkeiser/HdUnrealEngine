@@ -589,11 +589,23 @@ def Scope "Looks"
     def Material "Integers"
     {
         token outputs:mtlx:surface.connect = </Looks/Integers/surface.outputs:out>
+        def Shader "two"
+        {
+            uniform token info:id = "ND_constant_integer"
+            int inputs:value = 2
+            int outputs:out
+        }
+        def Shader "three"
+        {
+            uniform token info:id = "ND_constant_integer"
+            int inputs:value = 3
+            int outputs:out
+        }
         def Shader "add"
         {
             uniform token info:id = "ND_add_integer"
-            int inputs:in1 = 2
-            int inputs:in2 = 3
+            int inputs:in1.connect = </Looks/Integers/two.outputs:out>
+            int inputs:in2.connect = </Looks/Integers/three.outputs:out>
             int outputs:out
         }
         def Shader "f"
