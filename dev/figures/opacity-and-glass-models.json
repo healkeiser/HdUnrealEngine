@@ -3,7 +3,8 @@
  "display": "tonemapped",
  "base": {
   "/Render/Settings": [
-   "token unreal:postProcess:TranslucencyType = \"ETranslucencyType::RayTraced\""
+   "token unreal:postProcess:TranslucencyType = \"ETranslucencyType::RayTraced\"",
+   "bool unreal:postProcess:RayTracingTranslucencyUseRayTracedRefraction = 1"
   ]
  },
  "values": [

@@ -3,7 +3,7 @@
  "display": "tonemapped",
  "base": {
   "/Render/Settings": [
-   "token unreal:postProcess:TranslucencyType = \"ETranslucencyType::RayTraced\""
+   "token unreal:renderMode = \"pathtraced\""
   ]
  },
  "values": [
