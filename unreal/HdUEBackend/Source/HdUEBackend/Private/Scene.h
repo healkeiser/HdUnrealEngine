@@ -94,8 +94,9 @@ public:
     bool SurfaceReady() const;
     TArray<TStrongObjectPtr<UTexture2D>> GatherVirtualTextures() const;
     HdueResult PickNative(const HdueNativeRay& Ray, HdueNativeHit& Hit, FString& ObjectId, FString& Error);
-    // Switches every mesh to its ID (custom primitive data; M_HdUEId where its material has no switch) or back.
-    bool SetIdMode(int32 Mode, FString& Error);  // 0 off, 1 prim IDs, 2 instance IDs
+    // Switches every mesh to its ID (custom primitive data; M_HdUEId where its material has no switch), to the
+    // wireframe debug view's material (M_HdUEWireframe), or back.
+    bool SetIdMode(int32 Mode, FString& Error);  // 0 off, 1 prim IDs, 2 instance IDs, 3 wireframe
     // Dense density grids as heterogeneous volumes (upsert_volume).
     bool UpsertVolume(const HdueVolumeDesc& Desc, FString& Error);
     void RemoveVolume(const FString& Id);

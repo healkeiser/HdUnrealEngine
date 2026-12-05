@@ -29,6 +29,14 @@ AOVs and Path Tracer renders are unchanged by a debug view. A debug view's image
 
 These views, and the Lumen, shadow and Nanite views below, are display images drawn through UE's tonemapper, as in UE's viewport; the lighting views take the camera exposure first. To see them as UE shows them, set the Houdini viewer's colour correction to Raw.
 
+## Wireframe
+
+**Wireframe** (`wireframe`) draws the edges of every triangle UE renders, as lines on the unlit background. Use it to check the density of a mesh: the result of **Subdivision Level** ([Subdivision surfaces](../geometry/subdivision.md)) and the dicing of a displaced mesh ([Displacement](../geometry/displacement.md)).
+
+The lines are not hidden by the surfaces in front of them: you see the back of a mesh through its front, as in UE's Wireframe view mode. On a dense mesh the lines merge into a solid colour; move closer, or render at a higher resolution.
+
+Nanite meshes are not drawn as lines: Nanite ignores a material's wireframe mode, so they keep their material, unlit. Use `nanite:Triangles` for them (below).
+
 ## Buffer views
 
 A buffer view shows one channel of UE's GBuffer, the per-pixel material data the lighting reads.
@@ -67,7 +75,6 @@ Nanite views show only Nanite meshes: stage meshes with at least **Nanite Triang
 
 hdUE runs a cooked UE runtime, not the editor, so some editor view modes are missing:
 
-- **Wireframe**: UE draws it in an editor-only pass.
 - **Shader Complexity**, **Quad Overdraw**, **LOD Coloration** and the other material debug modes: their shaders are not cooked.
 - **Lightmap** modes: hdUE has no static lighting.
 
@@ -77,6 +84,7 @@ hdUE runs a cooked UE runtime, not the editor, so some editor view modes are mis
 | --- | --- | --- |
 | The debug view does not change the image | **Render Mode** is Path Tracer | Switch to Realtime. |
 | A Nanite view is black or empty | no Nanite meshes in view (every mesh is below **Nanite Triangle Threshold**) | Lower the threshold ([Nanite](../geometry/nanite.md)), or use native Nanite assets. |
+| **Wireframe** shows a mesh shaded, without lines | the mesh is Nanite (at or above **Nanite Triangle Threshold**, or an instancer prototype) | Use `nanite:Triangles` for it. |
 | A virtual shadow map view is empty | Virtual Shadow Maps are off | Turn **Virtual Shadow Maps** on ([Lighting > Shadows](../reference/render-settings/lighting.md#unreal-cvar-r-shadow-virtual-enable)). |
 | A final husk render shows a debug view | **Debug View** left set on the render settings | Set it to **Lit**. |
 

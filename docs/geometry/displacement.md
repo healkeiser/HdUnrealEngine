@@ -30,7 +30,7 @@ The sample's plate is one quad (2 triangles). Its 128 x 128 texture has 16,384 t
 
 After displacing, normals are recomputed from the displaced surface. A UV seam stays closed where the texture is the same on both sides. Hard edges (split normals) open into cracks, because each side moves along its own normal.
 
-The dicing is uniform over the mesh, not adaptive to the camera: a mesh far from the camera is diced as finely as one near it. A subdivision mesh is first refined to its [Subdivision Level](subdivision.md), then diced.
+The dicing is uniform over the mesh, not adaptive to the camera: a mesh far from the camera is diced as finely as one near it. A subdivision mesh is first refined to its [Subdivision Level](subdivision.md), then diced. To see the diced triangles, set **Debug View** to **Wireframe** ([Debug views](../rendering/debug-views.md#wireframe)).
 
 ## Recipes
 

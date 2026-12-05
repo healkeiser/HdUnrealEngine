@@ -572,10 +572,16 @@ TAutoConsoleVariable<int32> CVarIdSwap(TEXT("r.HdUE.IdSwap"), 0,
 }  // namespace
 bool FHdueScene::SetIdMode(int32 Mode, FString& Error) {
     if (Mode == IdMode) return true;
+    // The wireframe view (3) swaps every mesh to M_HdUEWireframe, as r.HdUE.IdSwap swaps to M_HdUEId. A change between
+    // it and an ID pass goes through the meshes' own materials: the viewport asks for ID frames while it shows.
+    if (IdMode && Mode && (Mode == 3) != (IdMode == 3) && !SetIdMode(0, Error)) return false;
     const bool On = Mode != 0;
-    auto* IdMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/HdUE/M_HdUEId.M_HdUEId"));
+    const bool Wire = Mode == 3 || IdMode == 3;
+    const TCHAR* Path =
+        Wire ? TEXT("/Game/HdUE/M_HdUEWireframe.M_HdUEWireframe") : TEXT("/Game/HdUE/M_HdUEId.M_HdUEId");
+    auto* IdMaterial = LoadObject<UMaterialInterface>(nullptr, Path);
     if (On && !IdMaterial) {
-        Error = TEXT("ID material /Game/HdUE/M_HdUEId is missing; run Prepare-Content.ps1 and stage the runtime.");
+        Error = FString::Printf(TEXT("%s is missing; run Prepare-Content.ps1 and stage the runtime."), Path);
         return false;
     }
     // Materials with the HdUEIdPass switch (every material hdUE generates: the Preview Surface and Standard Surface
@@ -592,8 +598,18 @@ bool FHdueScene::SetIdMode(int32 Mode, FString& Error) {
                 return false;
         return Mesh->GetNumMaterials() > 0;
     };
-    int32 Switched = 0, Swapped = 0;
+    int32 Switched = 0, Swapped = 0, Shaded = 0;
     const auto Apply = [&](UMeshComponent* Mesh, int32 Id, bool Switch) {
+        Switch = Switch && !Wire;
+        if (On && Wire) {
+            // Nanite ignores a material's wireframe fill mode and would draw a solid colour: its meshes keep their
+            // material (the nanite:Triangles view shows their triangles).
+            const auto* Static = Cast<UStaticMeshComponent>(Mesh);
+            if (Static && Static->GetStaticMesh() && Static->GetStaticMesh()->HasValidNaniteData()) {
+                ++Shaded;
+                return;
+            }
+        }
         if (On) {
             // Exact in the float16 readback: both halves stay below 2048.
             // Instance mode: instanced components emit their per-instance id (custom data 3), the rest -1.
@@ -649,8 +665,9 @@ bool FHdueScene::SetIdMode(int32 Mode, FString& Error) {
     for (auto* Actor : Assets.GetActors())
         if (IsValid(Actor)) ForEachMesh(Actor, [&](UMeshComponent* Mesh) { Apply(Mesh, -1, Switches(Mesh)); });
     // Read by tests: meshes of hdUE materials must all switch.
-    if (On && !IdMode)
+    if (On && !IdMode && !Wire)
         UE_LOG(LogTemp, Log, TEXT("hdUE ID pass: %d meshes switched, %d swapped to M_HdUEId"), Switched, Swapped);
+    if (On && Shaded) UE_LOG(LogTemp, Log, TEXT("hdUE wireframe view: %d Nanite meshes keep their material"), Shaded);
     IdMode = Mode;
     if (!On) BindMaterials();
     return true;

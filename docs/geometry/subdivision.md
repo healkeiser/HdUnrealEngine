@@ -48,6 +48,8 @@ How many times each subdivision mesh is refined. Each level multiplies the face 
 
 Implicit spheres (a USD `Sphere` prim) are meshed coarsely, so they look faceted at level 0.
 
+To see the refined triangles, set **Debug View** to **Wireframe** ([Debug views](../rendering/debug-views.md#wireframe)).
+
 ## Per-prim Subdivision Level
 
 **Subdivision Level** (`primvars:unreal:subdivisionLevel`, Render Geometry Settings LOP > Unreal Engine tab) · Default: the render setting

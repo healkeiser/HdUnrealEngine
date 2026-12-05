@@ -207,6 +207,7 @@ struct FSession {
     EViewModeIndex DebugView = VMI_Lit;
     FName FSceneView::* DebugMember = nullptr;
     FName DebugName;
+    bool DebugWireframe = false;  // the wireframe view: Unlit, every mesh drawn with M_HdUEWireframe (SetIdMode 3)
     TStrongObjectPtr<UMaterialInterface> DebugMaterial;
     bool MegaLightsActive = false;
     bool VideoMemoryWarned = false;                          // UE's over-budget warning was logged (Tick)
@@ -913,6 +914,11 @@ FEngineShowFlags ShowFlags(const FSession& Session, bool PathTracing, bool Aov, 
     if (ViewMode != VMI_Lit) {
         ApplyViewMode(ViewMode, !Orthographic, Flags);
         EngineShowFlagOverride(ESFIM_Game, ViewMode, Flags, true);
+        // As the ID frames below: the wireframe view swaps materials, which Lumen's surface cache must not capture.
+        if (Session.DebugWireframe) {
+            Flags.SetLumenGlobalIllumination(false);
+            Flags.SetLumenReflections(false);
+        }
     }
     if (Components) {
         // UE's Lighting Components show flags (the Path Tracer also reads Diffuse and Specular). Realtime has no volume
@@ -1381,10 +1387,13 @@ void Draw(const TSharedPtr<FSession, ESPMode::ThreadSafe>& Session) {
     const bool Aov = Request.aov != HDUE_AOV_COLOR;
     // While Preparing, the Path Tracer's draws are its virtual texture warm-up (FHdueVirtualTextureResidency).
     const bool PathTracing = Request.mode == HDUE_PATH_TRACED && (!Aov || LightingComponents(Request));
+    // Debug views replace the realtime beauty only, as UE's viewport View Mode menu does.
+    const bool DebugViews = !Aov && Request.mode == HDUE_REALTIME;
     FString IdError;
-    if (!Session->Scene->SetIdMode(Request.aov == HDUE_AOV_PRIM_ID       ? 1
-                                   : Request.aov == HDUE_AOV_INSTANCE_ID ? 2
-                                                                         : 0,
+    if (!Session->Scene->SetIdMode(Request.aov == HDUE_AOV_PRIM_ID         ? 1
+                                   : Request.aov == HDUE_AOV_INSTANCE_ID   ? 2
+                                   : DebugViews && Session->DebugWireframe ? 3
+                                                                           : 0,
                                    IdError))
         UE_LOG(LogTemp, Error, TEXT("hdUE: %s"), *IdError);
     // Interactive realtime navigation renders at r.HdUE.InteractiveScreenPercentage (50), upsampled by the
@@ -1404,8 +1413,7 @@ void Draw(const TSharedPtr<FSession, ESPMode::ThreadSafe>& Session) {
         ENQUEUE_RENDER_COMMAND(HduePrepareResidency)(
             [Residency](FRHICommandListImmediate& Commands) { Residency->Update(Commands); });
     }
-    // Debug views replace the realtime beauty only, as UE's viewport View Mode menu does.
-    const EViewModeIndex ViewMode = !Aov && Request.mode == HDUE_REALTIME ? Session->DebugView : VMI_Lit;
+    const EViewModeIndex ViewMode = DebugViews ? Session->DebugView : VMI_Lit;
     auto* Resource = Session->Target->GameThread_GetRenderTargetResource();
     FSceneViewFamilyContext Family(
         FSceneViewFamily::ConstructionValues(Resource, Runtime.World->Scene,
@@ -1774,6 +1782,9 @@ static void SetDebugView(FSession& Session, const FString& Text) {
         {TEXT("detailLighting"), {VMI_Lit_DetailLighting, nullptr}},
         {TEXT("reflections"), {VMI_ReflectionOverride, nullptr}},
         {TEXT("lightComplexity"), {VMI_LightComplexity, nullptr}},
+        // UE's own Wireframe view mode draws nothing here: it needs AllowDebugViewmodes() (false in a cooked runtime)
+        // for its material and its per-mesh wireframe flag. A material with UE's Wireframe flag draws the same lines.
+        {TEXT("wireframe"), {VMI_Unlit, nullptr}},
         {TEXT("buffer"), {VMI_VisualizeBuffer, &FSceneView::CurrentBufferVisualizationMode}},
         {TEXT("nanite"), {VMI_VisualizeNanite, &FSceneView::CurrentNaniteVisualizationMode}},
         {TEXT("lumen"), {VMI_VisualizeLumen, &FSceneView::CurrentLumenVisualizationMode}},
@@ -1785,6 +1796,7 @@ static void SetDebugView(FSession& Session, const FString& Text) {
     Session.DebugView = Mode ? Mode->Key : VMI_Lit;
     Session.DebugMember = Mode ? Mode->Value : nullptr;
     Session.DebugName = Name.IsEmpty() ? NAME_None : FName(*Name);
+    Session.DebugWireframe = Kind == TEXT("wireframe");
     // Cooked runtimes skip FBufferVisualizationData (AllowDebugViewmodes() is false without r.ForceDebugViewModes,
     // which would cook debug shaders for every material): its buffer materials are blended in as post-process materials
     // instead.

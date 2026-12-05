@@ -604,6 +604,32 @@ UMaterial* CreateIdMaterial() {
     Material->PostEditChange();
     return SaveAsset(Material) ? Material : nullptr;
 }
+// The wireframe debug view's material: unlit, drawn as lines by UE's Wireframe material flag
+// (MeshPassProcessor.cpp ComputeMeshFillMode), in the colour UE's Wireframe view mode gives static meshes
+// (MeshComponent.cpp GetWireframeColorForSceneProxy). The backend swaps it onto every mesh.
+UMaterial* CreateWireframeMaterial() {
+    const TCHAR* Path = TEXT("/Game/HdUE/M_HdUEWireframe");
+    UPackage* Package = CreatePackage(Path);
+    auto* Material =
+        LoadObject<UMaterial>(nullptr, *FString::Printf(TEXT("%s.M_HdUEWireframe"), Path), nullptr, LOAD_NoWarn);
+    if (Material && Material->Wireframe && Material->GetUsageByFlag(MATUSAGE_InstancedStaticMeshes)) return Material;
+    if (!Material) Material = NewObject<UMaterial>(Package, TEXT("M_HdUEWireframe"), RF_Public | RF_Standalone);
+    Material->PreEditChange(nullptr);
+    Material->GetExpressionCollection().Empty();
+    auto* Color = NewObject<UMaterialExpressionConstant3Vector>(Material);
+    Color->Constant = FLinearColor(0, 1, 1);
+    auto* Unlit = NewObject<UMaterialExpressionSubstrateUnlitBSDF>(Material);
+    Unlit->EmissiveColor.Connect(0, Color);
+    Material->GetExpressionCollection().AddExpression(Color);
+    Material->GetExpressionCollection().AddExpression(Unlit);
+    Material->GetEditorOnlyData()->FrontMaterial.Connect(0, Unlit);
+    Material->Wireframe = true;
+    Material->TwoSided = true;
+    // Cooked runtimes cannot compile usage permutations. No Nanite usage: Nanite meshes keep their material.
+    Material->SetUsageByFlag(MATUSAGE_InstancedStaticMeshes, true);
+    Material->PostEditChange();
+    return SaveAsset(Material) ? Material : nullptr;
+}
 // Heterogeneous volume material for dense density grids: UVW_j = dot((world, 1), WorldToUVW_j),
 // rows the backend derives from the voxel transform; extinction = density * ExtinctionScale.
 UMaterial* CreateVolumeMaterial() {
@@ -1075,9 +1101,9 @@ int32 UHdUEPrepareCommandlet::Main(const FString& Params) {
                                              TwoSided ? TEXT("") : TEXT("OneSided")),
                             Blend, LinearWhite, true, Thin, TwoSided, Virtual))
                         return 3;
-    if (!Masked || !CreateAovMaterial() || !CreateIdMaterial() || !CreateVolumeMaterial() ||
-        !CreateFogParticleMaterial() || !CreateLightFunctionMaterial() || !CreateHairMaterial() ||
-        !CreateSparseVolumeAssets())
+    if (!Masked || !CreateAovMaterial() || !CreateIdMaterial() || !CreateWireframeMaterial() ||
+        !CreateVolumeMaterial() || !CreateFogParticleMaterial() || !CreateLightFunctionMaterial() ||
+        !CreateHairMaterial() || !CreateSparseVolumeAssets())
         return 3;
     UMaterial* Glass = CreateGlass();
     UMaterial* Native = CreatePBR(TEXT("M_Native"), FLinearColor(0.05f, 0.15f, 0.8f), 0.6f, 0.15f);

@@ -28,7 +28,9 @@ The delegate renders `unreal:motionSamples` sub-frames when the camera shutter i
 
 `unreal:debugView` sets the view mode the way UE's game viewport sets it: view mode show flags, the view's visualization name and material overrides. Buffer views are linear; the others are drawn through UE's tonemapper, as with `unreal:tonemapper`.
 
-Not offered in the cooked runtime: Wireframe (UE composites it in the editor-primitives pass, compiled into editor builds only), Shader Complexity, Quad Overdraw, LOD coloration and the other material debug modes (their shaders are cooked only with `r.ForceDebugViewModes=1`, for every material), and the Lightmap modes. Cooked runtimes leave UE's buffer visualization data uninitialized, so hdUE blends the buffer materials (`/Engine/BufferVisualization`, cooked through `DirectoriesToAlwaysCook`) as post-process materials itself.
+The wireframe view is hdUE's own: UE's Wireframe view mode draws nothing in the cooked runtime (its material and its per-mesh wireframe flag need `AllowDebugViewmodes()`, and the editor composites it in the editor-primitives pass). hdUE renders the Unlit view mode with every mesh swapped to `M_HdUEWireframe`, an unlit material with UE's **Wireframe** flag, which makes the mesh passes draw lines (`FMeshPassProcessor::ComputeMeshFillMode`). The swap reuses the ID pass's (`FHdueScene::SetIdMode`), and Lumen is off for those frames so its surface cache does not capture the swapped materials. Nanite meshes keep their material: Nanite's rasterizer has no fill mode, so the material would draw solid.
+
+Not offered in the cooked runtime: Shader Complexity, Quad Overdraw, LOD coloration and the other material debug modes (their shaders are cooked only with `r.ForceDebugViewModes=1`, for every material), and the Lightmap modes. Cooked runtimes leave UE's buffer visualization data uninitialized, so hdUE blends the buffer materials (`/Engine/BufferVisualization`, cooked through `DirectoriesToAlwaysCook`) as post-process materials itself.
 
 ## DLSS
 
