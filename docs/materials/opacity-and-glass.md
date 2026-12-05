@@ -2,7 +2,7 @@
 
 UE has three ways to let the background through a surface, and hdUE picks one from the material: a partly present surface (translucent), a cutout (masked), or glass (transmission). Only transmission bends light: see [Refraction](#refraction).
 
-The figures on this page use the shader ball (`samples/docs/lookdev.usda`). Below: Preview Surface at opacity 0.2, then Standard Surface with transmission 1 (Realtime, Ray Traced translucency).
+The figures on this page use the shader ball (`samples/docs/lookdev.usda`). Below: Preview Surface at opacity 0.2, then Standard Surface with transmission 1 (Realtime, Ray Traced translucency with Use Ray Traced Refraction).
 
 <div class="hdue-figure" data-figure="opacity-and-glass-models"></div>
 
@@ -72,7 +72,7 @@ A **thin_walled** surface never bends light: it is a shell without thickness, li
 
 </div>
 
-On a transmissive surface, roughness blurs both the reflection and what is seen through the glass: frosted glass. With Ray Traced translucency, roughness above **Max Roughness** (0.6) fades out the traced refraction.
+On a transmissive surface, roughness blurs both the reflection and what is seen through the glass: frosted glass. Path Tracer below. In Realtime with Ray Traced translucency, roughness above **Max Roughness** (0.6) fades out the traced refraction, and **Use Ray Traced Refraction** does not blur what is seen through rough glass: leave it off for frosted glass.
 
 <div class="hdue-figure" data-figure="opacity-and-glass-roughness"></div>
 
@@ -109,7 +109,7 @@ The beauty's alpha behind glass is the alpha of what the glass shows: an opaque 
 
 ## Recipes
 
-How to get these looks on a MaterialX Standard Surface. Inputs not listed stay at their default. In Realtime, set **Translucency Method** to **Ray Traced**.
+How to get these looks on a MaterialX Standard Surface. Inputs not listed stay at their default. Path Tracer below. In Realtime, set **Translucency Method** to **Ray Traced**; **Use Ray Traced Refraction** suits clear glass, and frosted glass needs it off.
 
 <div class="hdue-figure" data-figure="opacity-and-glass-recipes"></div>
 
