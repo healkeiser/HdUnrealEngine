@@ -180,7 +180,7 @@ UMaterial* CreateSurface(const TCHAR* Name, EBlendMode Blend, UTexture* LinearWh
     };
     if (Material && Material->GetBlendMode() == Blend && Material->GetUsageByFlag(MATUSAGE_InstancedStaticMeshes) &&
         Material->TwoSided == TwoSided &&
-        HasParameter(Material, Layered ? TEXT("StandardSurfaceVersion7") : TEXT("PreviewSurfaceVersion6")) &&
+        HasParameter(Material, Layered ? TEXT("StandardSurfaceVersion9") : TEXT("PreviewSurfaceVersion6")) &&
         Material->GetUsageByFlag(MATUSAGE_Nanite))
         for (const auto& Expression : Material->GetExpressionCollection().Expressions)
             if (Expression->IsA<UMaterialExpressionPerInstanceCustomData3Vector>()) return Material;
@@ -349,7 +349,7 @@ UMaterial* CreateSurface(const TCHAR* Name, EBlendMode Blend, UTexture* LinearWh
     // the function's "Refraction (IOR)").
     const bool Transmissive = Layered && Blend == BLEND_TranslucentColoredTransmittance;
     if (Layered) {
-        Scalar(TEXT("StandardSurfaceVersion7"),
+        Scalar(TEXT("StandardSurfaceVersion9"),
                1.f);  // unconnected marker: bump the name when this graph changes, to regenerate
         auto* Call = Add(NewObject<UMaterialExpressionMaterialFunctionCall>(Material));
         Call->SetMaterialFunction(LoadObject<UMaterialFunction>(
@@ -422,7 +422,8 @@ UMaterial* CreateSurface(const TCHAR* Name, EBlendMode Blend, UTexture* LinearWh
                 0, Output({TEXT("Substrate StandardSurface Translucent"), TEXT("Substrate StandardSurface Opaque")}));
             if (const int32 Refraction = Output({TEXT("Refraction (IOR)")}); Refraction != INDEX_NONE) {
                 Data->Refraction.Connect(Refraction, Call);
-                HdUECorrectRefractionIOR(Material);  // the Path Tracer refracts by specular_IOR
+                HdUECorrectSurfaceTint(Material);    // a near-white tint stays a tint in the Path Tracer
+                HdUECorrectRefractionIOR(Material);  // refracts by specular_IOR
             } else {
                 UE_LOG(LogTemp, Error, TEXT("Substrate translucent standard_surface has no Refraction (IOR) output"));
             }

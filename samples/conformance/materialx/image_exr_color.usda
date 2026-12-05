@@ -1,0 +1,96 @@
+#usda 1.0
+(
+    doc = """A colour OpenEXR image keeps its three channels in a graph UE's importer prepares (diffuse_roughness is outside the
+render-time translation, so this one is). The emissive quad shows the image: blue above, red below. UE's MaterialX
+translator stores every .exr as one channel (TC_HalfFloat), which left the blue half black."""
+    customLayerData = {
+        string conformance = """{
+ "schema": "MaterialX",
+ "feature": "colour .exr image in an imported graph",
+ "frames": 1,
+ "checks": [
+  {
+   "name": "upper half blue",
+   "color": {
+    "region": [
+     -3,
+     0.5,
+     3,
+     1.5
+    ]
+   },
+   "rgb": [
+    0.05,
+    0.05,
+    0.9
+   ],
+   "tol": 0.25
+  },
+  {
+   "name": "lower half red",
+   "color": {
+    "region": [
+     -3,
+     -1.5,
+     3,
+     -0.5
+    ]
+   },
+   "rgb": [
+    0.9,
+    0.05,
+    0.05
+   ],
+   "tol": 0.25
+  }
+ ]
+}"""
+    }
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 1
+    endTimeCode = 1
+    timeCodesPerSecond = 24
+    renderSettingsPrimPath = "/Render/Settings"
+    subLayers = [@../common/stage.usda@]
+)
+def Material "M"
+{
+    token outputs:mtlx:surface.connect = </M/S.outputs:out>
+    def Shader "S"
+    {
+        uniform token info:id = "ND_standard_surface_surfaceshader"
+        float inputs:base = 0
+        float inputs:specular = 0
+        float inputs:diffuse_roughness = 0.5
+        float inputs:emission = 1
+        color3f inputs:emission_color.connect = </M/image.outputs:out>
+        token outputs:out
+    }
+    def Shader "image"
+    {
+        uniform token info:id = "ND_image_color3"
+        asset inputs:file = @../textures/dome_top_blue_bottom_red.exr@
+        float2 inputs:texcoord.connect = </M/uv.outputs:out>
+        color3f outputs:out
+    }
+    def Shader "uv"
+    {
+        uniform token info:id = "ND_geompropvalue_vector2"
+        string inputs:geomprop = "st"
+        float2 outputs:out
+    }
+}
+def Mesh "Quad" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+    int[] faceVertexCounts = [4]
+    int[] faceVertexIndices = [0, 1, 2, 3]
+    point3f[] points = [(-4, -2, 0), (4, -2, 0), (4, 2, 0), (-4, 2, 0)]
+    uniform token subdivisionScheme = "none"
+    texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+        interpolation = "vertex"
+    )
+    rel material:binding = </M>
+}

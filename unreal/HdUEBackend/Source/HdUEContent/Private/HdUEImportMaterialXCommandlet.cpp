@@ -316,6 +316,13 @@ int32 UHdUEImportMaterialXCommandlet::Main(const FString& Params) {
             Texture->bFlipGreenChannel = true;
             Texture->PostEditChange();
         }
+        // UE's MaterialX translator stores every .exr as TC_HalfFloat (InterchangeMaterialXTranslator.cpp,
+        // GetTexturePayloadData), which is R16F: a colour image kept only its red channel. TC_HDR is RGBA16F.
+        const ETextureSourceFormat Format = Texture->Source.GetFormat();
+        if (Texture->CompressionSettings == TC_HalfFloat && (Format == TSF_RGBA16F || Format == TSF_RGBA32F)) {
+            Texture->CompressionSettings = TC_HDR;
+            Texture->PostEditChange();
+        }
         if (Texture->AssetImportData)
             for (const FString& File : Texture->AssetImportData->ExtractFilenames())
                 Dependencies->SetStringField(File, FileHash(File));
@@ -345,6 +352,7 @@ int32 UHdUEImportMaterialXCommandlet::Main(const FString& Params) {
             Entry->SetNumberField(TEXT("normal_scale_corrections"), CorrectNormalScale(Material));
             Entry->SetNumberField(TEXT("place2d_rotation_corrections"), CorrectPlace2DRotation(Material));
             Entry->SetNumberField(TEXT("flakes"), ReplaceFlakeMarkers(Material));
+            Entry->SetBoolField(TEXT("surface_tint_correction"), HdUECorrectSurfaceTint(Material));
             Entry->SetBoolField(TEXT("refraction_correction"), HdUECorrectRefractionIOR(Material));
             // ID passes switch the material to its ID emission instead of swapping it (false: it keeps the swap).
             Entry->SetBoolField(TEXT("id_switch"), HdUEAddIdSwitch(Material));

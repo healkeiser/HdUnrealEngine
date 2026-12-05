@@ -538,8 +538,11 @@ HdueResult HDUE_CALL Initialize(const HdueInitDesc* Desc) {
         // dispatches. Lumen's surface cache updates every frame so bounce lighting converges within the warmup frames
         // (as Movie Render Graph's layer warm-ups raise its update rates, DeferredLayerWarmUpHelpers.cpp). Volumes use
         // the heterogeneous volume settings UE's docs recommend for cinematic renders in Movie Render Queue (shading
-        // rate 1, 512 MB): at the defaults (4, 128 MB) the Path Tracer's voxel grids made volume edges blocky. Set
-        // before any session, so authored unreal:cvar:* values override them.
+        // rate 1, 512 MB): at the defaults (4, 128 MB) the Path Tracer's voxel grids made volume edges blocky. The ray
+        // tracing pipeline is created blocking, as UE creates it for the views Movie Render Queue marks offline
+        // (RayTracingMaterialHitShaders.cpp): non-blocking, UE draws its opaque black fallback material until the hit
+        // shaders are compiled, and a Realtime frame can converge before that. Set before any session, so authored
+        // unreal:cvar:* values override them.
         // Each change is logged with UE's value before it, the default Test-RenderSettings.ps1 compares the generated
         // defaults with (a session's own log line only sees the profile's value).
         const auto Snapshot = [] {
@@ -562,6 +565,7 @@ HdueResult HDUE_CALL Initialize(const HdueInitDesc* Desc) {
               {TEXT("r.Streaming.FramesForFullUpdate"), 0},
               {TEXT("r.Streaming.SyncStatesWhenBlocking"), 1},
               {TEXT("r.D3D12.GPUTimeout"), 0},
+              {TEXT("r.RayTracing.NonBlockingPipelineCreation"), 0},
               {TEXT("r.LumenScene.Radiosity.UpdateFactor"), 2},
               {TEXT("r.LumenScene.DirectLighting.UpdateFactor"), 2},
               {TEXT("r.LumenScene.SurfaceCache.CardCapturesPerFrame"), 100000},

@@ -4,17 +4,22 @@
 #include "pxr/base/tf/getenv.h"
 #include "pxr/base/tf/diagnostic.h"
 #include "pxr/base/tf/stringUtils.h"
+#include "pxr/usd/ar/asset.h"
+#include "pxr/usd/ar/packageUtils.h"
+#include "pxr/usd/ar/resolvedPath.h"
+#include "pxr/usd/ar/resolver.h"
 #if defined(HDUE_HOUDINI)
 #include <IMG/IMG_File.h>
 #include <IMG/IMG_Plane.h>
 #include <IMG/IMG_Stat.h>
 #include <OpenColorIO/OpenColorIO.h>
 #include <OpenImageIO/imagebuf.h>
-#include <chrono>
 namespace OCIO = OCIO_NAMESPACE;
 #endif
+#include <chrono>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <mutex>
 #include <set>
@@ -106,11 +111,10 @@ const ColorManagement& management() {
     });
     return result;
 }
-#if defined(HDUE_HOUDINI)
 // file converted into hdUE's texture cache (%TEMP%/hdue_ocio) by write(source, pending path), each tile of a UDIM
 // pattern (<UDIM> in the name) under the same pattern, as files of the extension extensionOf gives for its first image;
-// key names the conversion, the sources' times its input. Returns the converted file or pattern, file itself when it
-// has no image to read, or empty when one cannot be converted.
+// key names the conversion, the sources' times its input (a packaged image's: its package's). Returns the converted
+// file or pattern, file itself when it has no image to read, or empty when one cannot be converted.
 std::string cachedConversion(const std::string& file, const std::string& key,
                              const std::function<std::string(const std::string&)>& extensionOf,
                              const std::function<bool(const std::string&, const std::string&)>& write) {
@@ -176,9 +180,14 @@ std::string cachedConversion(const std::string& file, const std::string& key,
     }
     std::string stamps;
     for (const auto& [source, tile] : images) {
-        const auto stamp = std::filesystem::last_write_time(source, error);
+        stamps += "|" + tile;
+        // A source in the cache is another conversion's result (a .rat made a PNG, an image copied out of a package):
+        // its name holds its origin and that origin's time, and each use sets its own time.
+        if (std::filesystem::path(source).parent_path() == folder) continue;
+        const auto stamp = std::filesystem::last_write_time(
+            ArIsPackageRelativePath(source) ? ArSplitPackageRelativePathOuter(source).first : source, error);
         if (error) return file;
-        stamps += "|" + tile + std::to_string(stamp.time_since_epoch().count());
+        stamps += std::to_string(stamp.time_since_epoch().count());
     }
     if (images.empty()) return file;
     extension = extensionOf(images.front().first);
@@ -188,7 +197,6 @@ std::string cachedConversion(const std::string& file, const std::string& key,
         if (!converted(source, folder / (name + (tile.empty() ? "" : "." + tile) + extension))) return {};
     return (folder / (name + (token == std::string::npos ? "" : ".<UDIM>") + extension)).string();
 }
-#endif
 }  // namespace
 bool HdUESceneLinearIsRec709() { return management().identity; }
 void HdUEToSceneLinear(std::vector<float>& rgba) {
@@ -296,6 +304,21 @@ std::string HdUELinearRec709Texture(const std::string& file, const std::string& 
 #endif
 }
 std::string HdUEDecodableTexture(const std::string& file) {
+    // An image inside a package (a .usdz: Houdini ships its lookdev shader ball as one) is no file UE can open: its
+    // bytes are copied out to the texture cache, and that file is the image.
+    if (ArIsPackageRelativePath(file)) {
+        const auto extension = [](const std::string& source) {
+            return std::filesystem::path(ArSplitPackageRelativePathInner(source).second).extension().string();
+        };
+        const auto extract = [](const std::string& source, const std::string& pending) {
+            const auto asset = ArGetResolver().OpenAsset(ArResolvedPath(source));
+            const auto bytes = asset ? asset->GetBuffer() : nullptr;
+            std::ofstream out(pending, std::ios::binary);
+            return bytes && out.write(bytes.get(), std::streamsize(asset->GetSize())).flush().good();
+        };
+        const auto extracted = cachedConversion(file, "package|1", extension, extract);
+        return extracted.empty() || extracted == file ? std::string() : HdUEDecodableTexture(extracted);
+    }
     // The images UE decodes (ImageWrapperModule.cpp GetImageFormatFromExtension, FImageUtils::LoadImage).
     static const std::set<std::string> decodable{"png",  "jpg", "jpeg", "uej", "bmp",  "ico", "exr",
                                                  "icns", "tga", "hdr",  "tif", "tiff", "tx",  "dds"};

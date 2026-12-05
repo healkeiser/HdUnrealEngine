@@ -251,7 +251,7 @@ A **USD UV Texture** (`UsdUVTexture`) can drive every input above. hdUE reads:
 
 | Input | What it does |
 | --- | --- |
-| `file` | The image. `<UDIM>` patterns stream as UE virtual textures ([UDIMs](../materials.md#normal-maps-and-udims)); `op:` paths read Copernicus images ([COP textures](cop-textures.md)) |
+| `file` | The image. `<UDIM>` patterns stream as UE virtual textures ([UDIMs](../materials.md#normal-maps-and-udims)); `op:` paths read Copernicus images ([COP textures](cop-textures.md)); an image inside a `.usdz` package is read from the package |
 | `st` | The UV primvar, usually through a **USD Primvar Reader** (`st`). A material reads up to 4 UV primvars |
 | `wrapS`, `wrapT` | `repeat`, `clamp`, `mirror` or `black`. Unauthored repeats, as UE's USD importer imports it; `useMetadata` clamps, as there (hdUE does not read wrap metadata from the file) |
 | `sourceColorSpace` | `raw` (data), `sRGB` (8-bit colour), `auto` (default: sRGB for colour inputs, raw for the others) |

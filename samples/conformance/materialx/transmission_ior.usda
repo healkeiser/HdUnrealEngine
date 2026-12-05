@@ -1,11 +1,11 @@
 #usda 1.0
 (
     doc = """specular_IOR bends the light a transmissive standard_surface lets through. Three glass balls before a distant
-backdrop, red on the left and blue on the right. In the Path Tracer the solid ball of IOR 1.5 (top) is a lens: it shows
-the backdrop mirrored, blue on its left. The thin_walled ball of IOR 1.5 (middle) is a shell without thickness and the
-ball of IOR 1 (bottom) has the index of air: both bend nothing. In Realtime every ball shows the backdrop straight: UE's
-Substrate standard_surface function gives a refraction index of 1 outside the Path Tracer, as its Interchange import
-does."""
+backdrop, red on the left and blue on the right. The solid ball of IOR 1.5 (top) is a lens: it shows the backdrop
+mirrored, blue on its left. The thin_walled ball of IOR 1.5 (middle) is a shell without thickness and the ball of IOR 1
+(bottom) has the index of air: both bend nothing. Realtime traces the refraction (UE's Ray Traced translucency with Use
+Ray Traced Refraction), so it bends as the Path Tracer does; UE's other Realtime methods offset the background in screen
+space instead."""
     customLayerData = {
         string conformance = """{
  "schema": "MaterialX",
@@ -13,10 +13,7 @@ does."""
  "frames": 1,
  "checks": [
   {
-   "name": "Path Tracer, IOR 1.5: the ball mirrors the backdrop (blue on its left)",
-   "modes": [
-    "pathtraced"
-   ],
+   "name": "IOR 1.5: the ball mirrors the backdrop (blue on its left)",
    "ratio": [
     {
      "region": [
@@ -40,10 +37,7 @@ does."""
    "min": 4
   },
   {
-   "name": "Path Tracer, IOR 1.5: red on the ball's right",
-   "modes": [
-    "pathtraced"
-   ],
+   "name": "IOR 1.5: red on the ball's right",
    "ratio": [
     {
      "region": [
@@ -59,33 +53,6 @@ does."""
       0.3,
       2.9000000000000004,
       0.8,
-      3.5
-     ],
-     "channel": 2
-    }
-   ],
-   "min": 4
-  },
-  {
-   "name": "Realtime, IOR 1.5: the backdrop shows straight (red on the ball's left)",
-   "modes": [
-    "realtime"
-   ],
-   "ratio": [
-    {
-     "region": [
-      -0.8,
-      2.9000000000000004,
-      -0.3,
-      3.5
-     ],
-     "channel": 0
-    },
-    {
-     "region": [
-      -0.8,
-      2.9000000000000004,
-      -0.3,
       3.5
      ],
      "channel": 2
@@ -152,6 +119,14 @@ does."""
     renderSettingsPrimPath = "/Render/Settings"
     subLayers = [@../common/stage.usda@]
 )
+over "Render"
+{
+    over "Settings"
+    {
+        token unreal:postProcess:TranslucencyType = "ETranslucencyType::RayTraced"
+        bool unreal:postProcess:RayTracingTranslucencyUseRayTracedRefraction = 1
+    }
+}
 def Material "Red"
 {
     token outputs:surface.connect = </Red/S.outputs:surface>

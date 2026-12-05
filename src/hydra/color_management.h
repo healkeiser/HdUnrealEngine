@@ -32,6 +32,7 @@ bool HdUESRGBColorSpace(const std::string& space);
 std::string HdUELinearRec709Texture(const std::string& file, const std::string& space = {});
 // An image file UE can decode: file itself when UE reads its format, else (Houdini builds) a cached copy converted
 // through Houdini's image library (Houdini's .rat, .pic, ...), each tile of a UDIM pattern under the converted pattern;
-// empty when it cannot be made readable.
+// empty when it cannot be made readable. An image inside a package (x.usdz[maps/a.png]) is copied out to the cache
+// first, in every build.
 std::string HdUEDecodableTexture(const std::string& file);
 PXR_NAMESPACE_CLOSE_SCOPE

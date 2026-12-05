@@ -524,8 +524,9 @@ def structure_key(graph):
 # 5: image colour spaces as the render-time translation decodes them (image_color_space). 6: colour values converted
 # from the OCIO scene_linear role (export_usd_materialx.record). 7: an image's decoding chosen by the surface input it
 # reaches (reaches_color), colour images converted from their OCIO colour space and untagged float images linear.
-# 8: the Path Tracer's refraction reads specular_IOR (HdUECorrectRefractionIOR).
-IMPORT_VERSION = 8
+# 8: the Path Tracer's refraction reads specular_IOR (HdUECorrectRefractionIOR). 9: Realtime's too. 10: a colour EXR
+# keeps its three channels (TC_HDR). 11: a surface tint stays under the Path Tracer's limit (HdUECorrectSurfaceTint).
+IMPORT_VERSION = 11
 
 
 def request_key(graph):

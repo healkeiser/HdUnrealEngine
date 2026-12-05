@@ -147,7 +147,7 @@ UE runs the interactive profile in the viewers: `Backend::boot` passes `HDUE_INI
 | | Offline (husk, hython) | Interactive (Houdini's UI, usdview) |
 | --- | --- | --- |
 | Scalability | Cinematic, keeping the resolution quality; `r.Streaming.FullyLoadUsedTextures=1`, `r.D3D12.GPUTimeout=0`, faster Lumen surface cache updates (`Initialize`) | project defaults |
-| PSOs | a draw does not count towards convergence while PSOs compile (observed: "hdUE request 1 waits for 2996 PSO compilations") | not waited for; meshes appear when their PSOs are ready (UE's `r.PSOPrecache.ProxyCreationStrategy` 1) |
+| PSOs | a draw does not count towards convergence while PSOs compile (observed: "hdUE request 1 waits for 2996 PSO compilations"); the ray tracing pipeline is created blocking (`r.RayTracing.NonBlockingPipelineCreation=0`) | not waited for; meshes appear when their PSOs are ready (UE's `r.PSOPrecache.ProxyCreationStrategy` 1) |
 | Texture streaming | `BlockTillAllRequestsFinished` and pending virtual texture tiles before the frame | not waited for |
 | Lumen cards and Nanite | built inline in `ApplyScene` | the mesh shows first, `UE::Tasks` build cards and Nanite, `TickConversions` swaps them in |
 | Resolution while moving | full | `r.HdUE.InteractiveScreenPercentage` (50) until requests stop for 250 ms |
@@ -186,7 +186,7 @@ UE starts once per process. Later delegates (the next viewport, husk `--restart-
 - **On disk.**
   - Shaders: the cooked shader archives in `<runtime>\HdUEBackend\Content` and `GlobalShaderCache-PCD3D_SM6.bin`; nothing is compiled at run time.
   - PSOs: none bundled (`docs/building.md`, "PSOs"). UE's own PSO disk cache is off (`r.D3D12.PSO.DiskCache=0` in the log); the NVIDIA driver keeps its own shader cache (*inferred*).
-  - Converted textures (OCIO colour spaces, formats UE does not decode): `%TEMP%\hdue_ocio`, entries unused for a week removed (`color_management.h`).
+  - Converted textures (OCIO colour spaces, formats UE does not decode, images copied out of a `.usdz` package): `%TEMP%\hdue_ocio`, entries unused for a week removed (`color_management.h`).
   - Nanite builds: `Saved\NaniteCache` (`BuildNanite`, `Scene.cpp`), keyed by the builder's version and the mesh's content, entries unused for a week removed.
   - Block-compressed textures: `%LOCALAPPDATA%\hdUE\TextureCache` (`CachePath`, `Scene.cpp`), entries unused for a week removed.
   - Virtual textures: `%LOCALAPPDATA%\hdUE\VirtualTextureCache` (`VirtualTextureBuild.cpp`), manifests unused for a week removed with the chunks no other manifest names (a day's grace for chunks a running build has not named yet).

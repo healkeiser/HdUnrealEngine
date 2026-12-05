@@ -29,7 +29,7 @@ If a graph uses a node outside the list below, two images read through different
 | --- | --- | --- | --- |
 | **Specular** `specular` × **Specular Color** `specular_color` | `specular_weight` × `specular_color` | 1 × (1, 1, 1) | Specular tint: 0 removes the base's highlight. Anything but white uses UE's layered Standard Surface function. A see-through material (**Opacity** below 1) ignores it |
 | **Specular Roughness** `specular_roughness` | `specular_roughness` | 0.2 | Roughness |
-| **Specular IOR** `specular_IOR` | `specular_ior` | 1.5 | Dielectric reflectance, as Preview Surface **IOR**. With **Transmission**, how much glass bends light in the Path Tracer |
+| **Specular IOR** `specular_IOR` | `specular_ior` | 1.5 | Dielectric reflectance, as Preview Surface **IOR**. With **Transmission**, how much glass bends light |
 
 Anisotropy is not translated.
 
@@ -46,7 +46,7 @@ Anisotropy is not translated.
 
 </div>
 
-Above 0, the surface lets light through: hdUE uses UE's translucent Standard Surface material, as Interchange imports a transmissive MaterialX surface, in Realtime and in the Path Tracer. The Path Tracer bends the light by **Specular IOR**; Realtime does not bend it ([Refraction](opacity-and-glass.md#refraction)). `transmission_color` tints the light passing through and `transmission_depth` (scene units) is the distance at which it reaches that colour. See [Opacity and glass](opacity-and-glass.md) for the settings, figures and recipes.
+Above 0, the surface lets light through: hdUE uses UE's translucent Standard Surface material, as Interchange imports a transmissive MaterialX surface, in Realtime and in the Path Tracer. The glass bends the light by **Specular IOR**: traced in the Path Tracer, in screen space in Realtime unless **Use Ray Traced Refraction** is on ([Refraction](opacity-and-glass.md#refraction)). `transmission_color` tints the light passing through and `transmission_depth` (scene units) is the distance at which it reaches that colour. See [Opacity and glass](opacity-and-glass.md) for the settings, figures and recipes.
 
 ## Subsurface
 
@@ -154,7 +154,7 @@ Each surface input is a constant or reaches an image through these nodes. Anythi
 | **Mix** with one of `fg`, `bg`, `mix` connected | Offsets and scales that input |
 | **Convert**, **Dot**, **Constant** | Passed through, or the value |
 
-Texture colour spaces follow the image's `colorspace`: names with `srgb` and without `lin` (`srgb_texture`, `sRGB - Texture`, `srgb_tx`) decode sRGB, other names read linear, and an untagged image decodes sRGB in colour inputs and linear in the others. A graph UE imports is given the same rule, decided by the surface input each image reaches (an image split into roughness and metalness is data): hdUE writes those sRGB names, and untagged 8-bit colour images, as `srgb_texture`, the one name UE's importer decodes as sRGB, and converts colour images in another space (`acescg`, an untagged EXR under an ACES config) to linear Rec.709 copies first, as the render-time translation does ([Colour management](../rendering/color-management.md#texture-colour-spaces)). An image it cannot convert keeps the material at its render-time translation, with a message naming the image. UE reads PNG, JPEG, EXR, HDR, TGA, BMP, TIFF and DDS. In Houdini, husk and hython, hdUE converts the other formats Houdini reads (its `.rat`, for example) through Houdini's image library into a cached PNG (integer images) or EXR (float images), so their texels and colour space stay as stored. An image that cannot be converted, and any such image in usdview, leaves the input at its constant, with a warning.
+Texture colour spaces follow the image's `colorspace`: names with `srgb` and without `lin` (`srgb_texture`, `sRGB - Texture`, `srgb_tx`) decode sRGB, other names read linear, and an untagged image decodes sRGB in colour inputs and linear in the others. A graph UE imports is given the same rule, decided by the surface input each image reaches (an image split into roughness and metalness is data): hdUE writes those sRGB names, and untagged 8-bit colour images, as `srgb_texture`, the one name UE's importer decodes as sRGB, and converts colour images in another space (`acescg`, an untagged EXR under an ACES config) to linear Rec.709 copies first, as the render-time translation does ([Colour management](../rendering/color-management.md#texture-colour-spaces)). An image it cannot convert keeps the material at its render-time translation, with a message naming the image. UE reads PNG, JPEG, EXR, HDR, TGA, BMP, TIFF and DDS. In Houdini, husk and hython, hdUE converts the other formats Houdini reads (its `.rat`, for example) through Houdini's image library into a cached PNG (integer images) or EXR (float images), so their texels and colour space stay as stored. An image inside a `.usdz` package is copied out to the same cache and read from there, in every host; a graph UE imports reads files only, so one with a packaged image keeps its render-time translation, and a `<UDIM>` set inside a package is not read. An image that cannot be converted, and any such image in usdview, leaves the input at its constant, with a warning.
 
 ## Nodes UE imports
 

@@ -427,6 +427,7 @@ Rect lights also take UE's barn doors: [Barn Door Angle](reference/light-propert
 | A spot light lights a whole hemisphere. | The cone is wider than 90°, so it is a point light. | Set **Angle** to 90 or less. |
 | A linked light still brightens other objects in Realtime. | Lumen's indirect light ignores links. | Set the light's **Indirect Lighting Intensity** to 0, or render with the Path Tracer. |
 | A linked light lights everything, with a warning. | More link collections than UE's three lighting channels. | Merge collections, or link at most 3 (2 with unlinked lights). |
+| A rect light with a card just behind it (a softbox's back) is dim, and the objects it lights show bands. | UE's shadow rays end a little behind a light: 0.004 cm in the Path Tracer (its ray bias), up to 2 cm in Lumen's bounce light. A card closer than that blocks its own light. | Move the card 3 cm behind the light. For Lumen alone, `unreal:cvar:r:LumenScene:DirectLighting:HardwareRayTracing:EndBias` 3 on the render settings does the same. |
 | A small emissive mesh lights its surroundings only in the Path Tracer. | Lumen lights little from small emitters. | Add a rect or sphere light. |
 | An edited HDRI file does not update the viewport. | A changed file alone sends no light update. | Touch any dome parameter, or restart the render. |
 | The sky shows through gaps in a closed room. | The dome is visible to camera rays that escape. | Turn off **Visible to Camera**. |

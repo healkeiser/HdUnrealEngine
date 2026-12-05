@@ -1,0 +1,168 @@
+#usda 1.0
+(
+    doc = """transmission_color at transmission_depth 0 tints the surface, whatever the object's thickness (standard_surface:
+depth 0 means no interior medium). Two solid glass balls 3.2 m thick, of a near-white colour with one channel at 1
+(0.942, 1, 0.9884), before a white emissive backdrop: both stay near white. The upper ball's material is translated
+at render time, the lower one's (it authors diffuse_roughness) is prepared by UE's importer. The Path Tracer read a
+channel of 0.99 or more as an absorbing medium, and the balls came out deep green."""
+    customLayerData = {
+        string conformance = """{
+ "schema": "MaterialX",
+ "feature": "transmission_color at depth 0 (surface tint)",
+ "frames": 1,
+ "checks": [
+  {
+   "name": "render-time translation: the backdrop stays near white through the ball (red against green)",
+   "ratio": [
+    {
+     "region": [
+      -0.6,
+      1.9,
+      0.6,
+      3.1
+     ],
+     "channel": 0
+    },
+    {
+     "region": [
+      -0.6,
+      1.9,
+      0.6,
+      3.1
+     ],
+     "channel": 1
+    }
+   ],
+   "min": 0.8,
+   "max": 1.05
+  },
+  {
+   "name": "render-time translation: and bright",
+   "value": {
+    "region": [
+     -0.6,
+     1.9,
+     0.6,
+     3.1
+    ],
+    "channel": 1
+   },
+   "min": 0.5
+  },
+  {
+   "name": "imported graph: the backdrop stays near white through the ball (red against green)",
+   "ratio": [
+    {
+     "region": [
+      -0.6,
+      -3.1,
+      0.6,
+      -1.9
+     ],
+     "channel": 0
+    },
+    {
+     "region": [
+      -0.6,
+      -3.1,
+      0.6,
+      -1.9
+     ],
+     "channel": 1
+    }
+   ],
+   "min": 0.8,
+   "max": 1.05
+  },
+  {
+   "name": "imported graph: and bright",
+   "value": {
+    "region": [
+     -0.6,
+     -3.1,
+     0.6,
+     -1.9
+    ],
+    "channel": 1
+   },
+   "min": 0.5
+  }
+ ]
+}"""
+    }
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 1
+    endTimeCode = 1
+    timeCodesPerSecond = 24
+    renderSettingsPrimPath = "/Render/Settings"
+    subLayers = [@../common/stage.usda@]
+)
+def Material "White"
+{
+    token outputs:surface.connect = </White/S.outputs:surface>
+    def Shader "S"
+    {
+        uniform token info:id = "UsdPreviewSurface"
+        color3f inputs:diffuseColor = (0, 0, 0)
+        color3f inputs:emissiveColor = (1, 1, 1)
+        token outputs:surface
+    }
+}
+def Material "Tint"
+{
+    token outputs:mtlx:surface.connect = </Tint/S.outputs:out>
+    def Shader "S"
+    {
+        uniform token info:id = "ND_standard_surface_surfaceshader"
+        float inputs:base = 0
+        float inputs:specular_roughness = 0
+        float inputs:specular_IOR = 1
+        float inputs:transmission = 1
+        color3f inputs:transmission_color = (0.942, 1, 0.9884)
+        token outputs:out
+    }
+}
+def Material "TintImported"
+{
+    token outputs:mtlx:surface.connect = </TintImported/S.outputs:out>
+    def Shader "S"
+    {
+        uniform token info:id = "ND_standard_surface_surfaceshader"
+        float inputs:base = 0
+        float inputs:specular_roughness = 0
+        float inputs:specular_IOR = 1
+        float inputs:transmission = 1
+        color3f inputs:transmission_color = (0.942, 1, 0.9884)
+        float inputs:diffuse_roughness = 0.5
+        token outputs:out
+    }
+}
+def Mesh "Backdrop" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+    int[] faceVertexCounts = [4]
+    int[] faceVertexIndices = [0, 1, 2, 3]
+    point3f[] points = [(-40, -40, -30), (40, -40, -30), (40, 40, -30), (-40, 40, -30)]
+    uniform token subdivisionScheme = "none"
+    rel material:binding = </White>
+}
+def Sphere "Runtime" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+    double radius = 1.6
+    double3 xformOp:translate = (0, 2.5, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+    rel material:binding = </Tint>
+}
+def Sphere "Imported" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+    double radius = 1.6
+    double3 xformOp:translate = (0, -2.5, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+    rel material:binding = </TintImported>
+}
