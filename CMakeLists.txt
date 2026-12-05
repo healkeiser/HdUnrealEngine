@@ -11,7 +11,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
 
 add_library(hdue_client STATIC src/client/backend.cpp src/client/image.cpp src/client/metrics.cpp)
-target_link_libraries(hdue_client PUBLIC dxgi)
+target_link_libraries(hdue_client PUBLIC dxgi d3d12 dxguid)
 # The C runtime's standard getenv/fopen without MSVC's _s deprecations, as Houdini's build defines it (HoudiniConfig.cmake).
 target_compile_definitions(hdue_client PRIVATE _CRT_SECURE_NO_DEPRECATE)
 target_include_directories(hdue_client PUBLIC include)

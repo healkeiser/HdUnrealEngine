@@ -89,11 +89,11 @@ Copy-Item -LiteralPath $Delegate -Destination (Join-Path $Package 'plugin\Releas
 Copy-Item -LiteralPath (Join-Path $Build 'resources\plugInfo.json'), (Join-Path $Build 'resources\generatedSchema.usda') `
     -Destination (Join-Path $Package 'plugin\resources')
 # Only the backend DLL the profile names; per-run state (Saved) and other hashed backends stay out. So do the smoke
-# test, import libraries and the Vulkan debug layers: debugging aids, not part of the product. The Agility SDK copy
-# (D3D12) never loads: D3D12 reads D3D12SDKPath from the executable only, and husk/Houdini don't export it.
+# test, import libraries and the Direct3D and Vulkan debug layers: debugging aids, not part of the product. The
+# Agility SDK's D3D12Core.dll stays: the delegate applies it on Windows 10 (src/client/backend.cpp).
 # profiles.txt is Update-HoudiniRuntime.ps1's local index of staged profiles.
 $RuntimeTarget = Join-Path $Package 'runtime\Windows'
-Copy-Tree $RuntimeRoot $RuntimeTarget /E /XD Saved DerivedDataCache Intermediate D3D12 /XF HdUEBackend*.dll HdUEBackend*.pdb hdue_backend_smoke.exe *.lib *.exp VkLayer_* profiles.txt
+Copy-Tree $RuntimeRoot $RuntimeTarget /E /XD Saved DerivedDataCache Intermediate /XF HdUEBackend*.dll HdUEBackend*.pdb hdue_backend_smoke.exe *.lib *.exp d3d12SDKLayers.dll VkLayer_* profiles.txt
 $BinTarget = Join-Path $RuntimeTarget ([IO.Path]::GetRelativePath($RuntimeRoot, (Split-Path $BackendDll)))
 Copy-Item -LiteralPath $BackendDll -Destination $BinTarget
 # Houdini's own tbb12.dll is loaded first: every staged DLL must still find its imports there.

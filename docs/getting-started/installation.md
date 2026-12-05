@@ -17,12 +17,14 @@ On each machine that renders:
 
 | Requirement | Value |
 | --- | --- |
-| Operating system | Windows 10 or 11, x64 |
+| Operating system | Windows 11, x64. Windows 10: not confirmed yet, see below |
 | Houdini | 22.0, the build the package was compiled against or a later 22.0 build |
-| GPU | DirectX 12 with hardware ray tracing |
+| GPU | DirectX 12 with hardware ray tracing, and a current driver |
 | Runtime libraries | Microsoft Visual C++ 2015-2022 x64 redistributable (Houdini installs it) |
 
 The workstations need no Unreal Engine, Visual Studio or OpenUSD.
+
+Unreal Engine 5.8 needs Direct3D 12 Shader Model 6.6. Windows 11 has it. Windows 10's own Direct3D 12 stops at Shader Model 6.5, so there hdUE loads the newer Direct3D 12 runtime that Unreal Engine ships (Microsoft's Agility SDK: `D3D12Core.dll`, in the package's runtime), as Unreal Engine's own programs do. hdUE is developed and tested on Windows 11: the Windows 10 path works when forced on Windows 11 (`HDUE_AGILITY_SDK=1`), but nobody has confirmed it on Windows 10 yet.
 
 On the machine that builds the package, you need the Unreal Engine 5.8.4 source and the toolchain listed in [Building from source](../building.md).
 
@@ -111,4 +113,5 @@ For a studio install, pass the same folder: `.\Uninstall.ps1 -PackagesDirectory 
 | **Unreal Engine** is missing from the renderer menu. | Houdini did not load `hdUE.json`: it is missing, or this Houdini is older than the build the package was compiled for. | Run `Install.cmd` again and restart Houdini. Check that your Houdini build is at least the one in the package name. |
 | `Incomplete hdUE package: ... is missing.` when you run `Install.cmd`. | The folder was partly copied or unzipped. | Unzip the whole package again. |
 | `hdUE warning: hdUE was built against Houdini 22.0.<build> but runs in Houdini 22.0.<other build>` | SideFX guarantees binary compatibility only within one Houdini build. | Nothing to do if renders work. If rendering crashes or misbehaves, build a package for this Houdini build. |
+| `Unreal Engine 5.8 needs Direct3D 12 Shader Model 6.6, which this system does not offer` | Windows's Direct3D 12 stops at Shader Model 6.5 (Windows 10, see [Requirements](#requirements)) and the Direct3D 12 runtime Unreal Engine ships could not be loaded, or the GPU driver is too old. The end of the message says which step failed. hdUE does not start Unreal Engine then, because Unreal Engine would close Houdini. | Install Windows 10's latest updates and a current GPU driver, or use Windows 11. If it still fails, report the full message. |
 | The viewport stays empty after you pick Unreal Engine. | Unreal Engine failed to start. | Open **Unreal > Open Unreal Engine Logs** and read the newest log. |

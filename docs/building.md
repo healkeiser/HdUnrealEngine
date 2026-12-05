@@ -3,7 +3,7 @@
 ## Requirements
 
 - Unreal Engine **5.8.4** source: tag `5.8.4-release`, commit `f45729c0b6f097038e72b52d366a62baeca3275b`.
-- Windows x64, Visual Studio 2022 C++ tools, a Windows SDK, DirectX 12, and hardware ray tracing. The CMake scripts use the `Visual Studio 17 2022` generator.
+- Windows x64, Visual Studio 2022 C++ tools, Windows SDK 10.0.26100 or later (its `d3d12.h` declares the device factories hdUE uses on Windows 10), DirectX 12, and hardware ray tracing. The CMake scripts use the `Visual Studio 17 2022` generator; set `CMAKE_GENERATOR` to use another (`Visual Studio 18 2026`).
 - MSVC **14.44.35211 or newer** (a current Visual Studio 2022 17.14 update) or **14.50.35723 or newer**. UE 5.8.4 rejects MSVC 14.39-14.43, 14.44 before 35211, and 14.50 before 35723; `Engine/Config/Windows/Windows_SDK.json` in the engine source holds the authoritative list.
 - .NET Framework **4.8 SDK** and **4.6.2 targeting pack** (Visual Studio Installer components `Microsoft.Net.Component.4.8.SDK` and `Microsoft.Net.Component.4.6.2.TargetingPack`). Without them, UnrealBuildTool stops with `Could not find NetFxSDK install dir`.
 - PowerShell 7, Git, and CMake **3.24 or newer**, with Git and CMake available on `PATH`.

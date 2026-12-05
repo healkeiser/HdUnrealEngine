@@ -32,6 +32,7 @@ These are read too, and not set by the package:
 | `HDUE_TRACE_FILE` | File that receives the `HDUE_TRACE_TIMING` output instead of the console. Houdini's UI shows no console output, so set it there |
 | `HDUE_UE_ARGS` | Arguments appended to Unreal Engine's command line. `-stdout` echoes every UE log line to the console |
 | `HDUE_SHOW_WINDOW` | `1` opens Unreal Engine's window; by default it renders offscreen |
+| `HDUE_AGILITY_SDK` | Which Direct3D 12 runtime Unreal Engine uses. Unset: Windows's own, or the one Unreal Engine ships (Microsoft's Agility SDK) where Windows's lacks Shader Model 6.6 (Windows 10). `1`: the shipped one whenever it is newer than Windows's, as Unreal Engine's own programs do. `0`: never the shipped one |
 | `HDUE_VIRTUAL_TEXTURE_CACHE` | Folder for the UDIM virtual texture cache, instead of `%LOCALAPPDATA%\hdUE\VirtualTextureCache`. Use a folder only the user or render account using it can write: hdUE trusts what it reads back from there |
 
 ## Examples

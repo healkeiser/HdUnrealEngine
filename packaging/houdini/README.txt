@@ -18,7 +18,7 @@ Uninstall
   Run Uninstall.cmd, then delete this folder.
 
 Requirements
-  - Houdini 22.0 (USD 26.05), Windows 10/11 x64.
+  - Houdini 22.0 (USD 26.05), Windows 11 x64. Windows 10 is not confirmed yet.
   - A DirectX 12 GPU with hardware ray tracing.
   - Microsoft Visual C++ 2015-2022 x64 redistributable (installed with Houdini).
 

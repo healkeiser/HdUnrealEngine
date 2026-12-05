@@ -32,9 +32,9 @@ inseparable part of hdUE, on these terms:
      of any kind, express or implied, about them, and accept no liability for
      any damages arising from them, to the fullest extent permitted by law.
   e. Microsoft redistributable files (xaudio2_9redist.dll,
-     WinPixEventRuntime.dll, dbghelp.dll) are licensed under Microsoft's terms;
-     Microsoft and its suppliers are protected by this section as much as by
-     those terms.
+     WinPixEventRuntime.dll, dbghelp.dll, D3D12Core.dll) are licensed under
+     Microsoft's terms; Microsoft and its suppliers are protected by this
+     section as much as by those terms.
 
 Third-party licenses and notices: licenses\ (the Unreal Engine collection from
 Engine/Source/ThirdParty/Licenses) and THIRD_PARTY_NOTICES.md.
