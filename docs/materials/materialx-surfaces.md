@@ -27,7 +27,7 @@ If a graph uses a node outside the list below, two images read through different
 
 | Standard Surface | OpenPBR | Default | In UE |
 | --- | --- | --- | --- |
-| **Specular** `specular` × **Specular Color** `specular_color` | | 1 × (1, 1, 1) | Specular tint, on materials with coat, sheen or subsurface |
+| **Specular** `specular` × **Specular Color** `specular_color` | `specular_weight` × `specular_color` | 1 × (1, 1, 1) | Specular tint: 0 removes the base's highlight. Anything but white uses UE's layered Standard Surface function. A see-through material (**Opacity** below 1) ignores it |
 | **Specular Roughness** `specular_roughness` | `specular_roughness` | 0.2 | Roughness |
 | **Specular IOR** `specular_IOR` | `specular_ior` | 1.5 | Dielectric reflectance, as Preview Surface **IOR** |
 
@@ -211,6 +211,6 @@ Both are used on the Bistro street (`scripts/convert_bistro.py`). `coat_IOR` is 
 
 - hdUE follows UE's Interchange MaterialX import: the same `Substrate-StandardSurface` material functions, cutout opacity at UE's default clip value (0.3333), refraction on the translucent function.
 - Karma renders `opacity` as fractional coverage with no threshold; the MaterialX specification does too.
-- A material with coat, sheen or subsurface uses UE's layered Standard Surface function, which costs several Substrate closures per pixel. In the Sponza gallery shot (960 x 540, Lumen), layered curtains cost 1 to 2 ms per frame more than the same curtains on Preview Surface. Other Standard Surface materials cost what a Preview Surface does.
+- A material with coat, sheen, subsurface or a specular tint (**Specular** below 1, a **Specular Color**) uses UE's layered Standard Surface function, which costs several Substrate closures per pixel. In the Sponza gallery shot (960 x 540, Lumen), layered curtains cost 1 to 2 ms per frame more than the same curtains on Preview Surface. Other Standard Surface materials cost what a Preview Surface does.
 - Subsurface uses Substrate's per-material mean free path; UE subsurface profiles are not created. One UV transform per material, from the first textured input. Thin film and dispersion are not translated.
 - Position-based nodes (`position`, `noise3d`, `flake3d`, ...) read UE's local position in metres, as UE's importer translates `position`. hdUE uploads meshes in UE's axes, so a 3D pattern can be turned compared with Karma's: same density and size, different cells.

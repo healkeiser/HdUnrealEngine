@@ -293,7 +293,9 @@ struct HdUEMaterialData {
     float metallic = 0, roughness = 0.5f, opacity = 1, opacityThreshold = 0,
           displacement = 0;  // displacement in scene units
     float occlusion = 1, clearcoat = 0, clearcoatRoughness = 0.01f, ior = 1.5f;
-    GfVec3f specularColor{0};
+    // Weight x colour of the base's specular: anything but white selects the layered parents (Scene.cpp), so a
+    // material that reads none (display colour, an untranslated shader) is white.
+    GfVec3f specularColor{1};
     bool specularWorkflow = false;
     // MaterialX standard_surface / OpenPBR; subsurfaceRadius is the mean free path in scene units.
     float subsurface = 0, sheen = 0, sheenRoughness = .3f;

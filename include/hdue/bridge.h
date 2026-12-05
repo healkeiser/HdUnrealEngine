@@ -19,7 +19,7 @@
 extern "C" {
 #endif
 
-#define HDUE_ABI_VERSION 28u
+#define HDUE_ABI_VERSION 29u
 #define HDUE_ENGINE_MAJOR 5u
 #define HDUE_ENGINE_MINOR 8u
 #define HDUE_ENGINE_PATCH 4u
@@ -231,7 +231,9 @@ typedef struct HdueMaterialDesc {
     uint32_t flags; /* HDUE_MATERIAL_* */
     /* UsdPreviewSurface displacement, in cm along the vertex normal (texture scale/bias are in cm too). */
     float displacement;
-    /* UsdPreviewSurface: occlusion, clear coat, index of refraction, and specularColor for the specular workflow. */
+    /* UsdPreviewSurface: occlusion, clear coat, index of refraction, and specularColor for the specular workflow.
+     * ABI 29: without that workflow, specular_color is MaterialX's specular weight x colour, the base's specular
+     * tint: white for a material without one, anything else selects the layered Standard Surface parent. */
     float occlusion, clearcoat, clearcoat_roughness, ior;
     float specular_color[3];
     /* ABI 8, MaterialX standard_surface / OpenPBR; zero for UsdPreviewSurface. subsurface or sheen > 0 selects the

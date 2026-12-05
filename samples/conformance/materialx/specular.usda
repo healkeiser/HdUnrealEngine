@@ -1,0 +1,136 @@
+#usda 1.0
+(
+    doc = """specular x specular_color tints the base's specular reflection (standard_surface). Black glossy spheres under
+a uniform white dome: specular 1 reflects it (left), specular 0 does not (middle), and specular_color red reflects it
+red (right). UE's Substrate standard_surface function applies both, as its Interchange import does. The tint is read at
+the sphere's centre: towards the silhouette the reflection turns white (Fresnel's grazing colour is not tinted)."""
+    customLayerData = {
+        string conformance = """{
+ "schema": "MaterialX",
+ "feature": "specular",
+ "frames": 1,
+ "checks": [
+  {
+   "name": "specular 0 removes the reflection",
+   "ratio": [
+    {
+     "region": [
+      -3.8,
+      -0.8,
+      -2.2,
+      0.8
+     ]
+    },
+    {
+     "region": [
+      -0.8,
+      -0.8,
+      0.8,
+      0.8
+     ]
+    }
+   ],
+   "min": 4
+  },
+  {
+   "name": "specular_color tints the reflection",
+   "color": {
+    "region": [
+     2.6,
+     -0.4,
+     3.4,
+     0.4
+    ]
+   },
+   "rgb": [
+    1,
+    0,
+    0
+   ]
+  }
+ ]
+}"""
+    }
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 1
+    endTimeCode = 1
+    timeCodesPerSecond = 24
+    renderSettingsPrimPath = "/Render/Settings"
+    subLayers = [@../common/stage.usda@]
+)
+over "Lights"
+{
+    over "key" (
+        active = false
+    )
+    {
+    }
+}
+def DomeLight "Env"
+{
+    float inputs:intensity = 1
+    float inputs:exposure = 0
+}
+def Material "Full"
+{
+    token outputs:mtlx:surface.connect = </Full/S.outputs:out>
+    def Shader "S"
+    {
+        uniform token info:id = "ND_standard_surface_surfaceshader"
+        float inputs:base = 0
+        float inputs:specular_roughness = 0.2
+        token outputs:out
+    }
+}
+def Material "None"
+{
+    token outputs:mtlx:surface.connect = </None/S.outputs:out>
+    def Shader "S"
+    {
+        uniform token info:id = "ND_standard_surface_surfaceshader"
+        float inputs:base = 0
+        float inputs:specular_roughness = 0.2
+        float inputs:specular = 0
+        token outputs:out
+    }
+}
+def Material "Tinted"
+{
+    token outputs:mtlx:surface.connect = </Tinted/S.outputs:out>
+    def Shader "S"
+    {
+        uniform token info:id = "ND_standard_surface_surfaceshader"
+        float inputs:base = 0
+        float inputs:specular_roughness = 0.2
+        color3f inputs:specular_color = (1, 0, 0)
+        token outputs:out
+    }
+}
+def Sphere "Full_ball" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+        double radius = 1.2
+        rel material:binding = </Full>
+        double3 xformOp:translate = (-3, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+}
+def Sphere "None_ball" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+        double radius = 1.2
+        rel material:binding = </None>
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+}
+def Sphere "Tinted_ball" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+        double radius = 1.2
+        rel material:binding = </Tinted>
+        double3 xformOp:translate = (3, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+}

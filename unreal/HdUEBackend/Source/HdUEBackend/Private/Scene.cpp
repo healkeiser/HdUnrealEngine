@@ -2344,7 +2344,13 @@ bool FHdueScene::Apply(const HdueSceneBatch& Batch, FString& Error) {
             // materials keep the base slab's second specular lobe (haziness) as their coat.
             const bool Coat = (Desc.clearcoat > 0.f || HasTexture(HDUE_TEXTURE_CLEARCOAT)) &&
                               !(Desc.flags & HDUE_MATERIAL_SPECULAR_WORKFLOW);
-            const bool Layered = Transmissive || (!Translucent && (Desc.subsurface > 0.f || Desc.sheen > 0.f || Coat));
+            // So does MaterialX's specular weight x colour (white for a material without one), which UE's function
+            // applies to the base's specular: only the layered parents call it.
+            const bool Specular = !(Desc.flags & HDUE_MATERIAL_SPECULAR_WORKFLOW) &&
+                                  (HasTexture(HDUE_TEXTURE_SPECULAR_COLOR) || Desc.specular_color[0] != 1.f ||
+                                   Desc.specular_color[1] != 1.f || Desc.specular_color[2] != 1.f);
+            const bool Layered =
+                Transmissive || (!Translucent && (Desc.subsurface > 0.f || Desc.sheen > 0.f || Coat || Specular));
             const bool Thin = (Desc.flags & HDUE_MATERIAL_THIN_WALLED) != 0;
             const bool Virtual = MaterialVirtual[Index];
             const FString ParentName =
