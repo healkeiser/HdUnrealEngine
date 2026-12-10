@@ -1,4 +1,5 @@
 #include "color_management.h"
+#include "displacement.h"
 #include "pxr/base/work/loops.h"
 #include <algorithm>
 #include "pxr/base/tf/getenv.h"
@@ -15,6 +16,7 @@
 #include <IMG/IMG_Stat.h>
 #include <OpenColorIO/OpenColorIO.h>
 #include <OpenImageIO/imagebuf.h>
+#include <OpenImageIO/imageio.h>
 namespace OCIO = OCIO_NAMESPACE;
 #endif
 #include <chrono>
@@ -346,5 +348,33 @@ std::string HdUEDecodableTexture(const std::string& file) {
     if (!converted.empty() && decodable.count(TfStringToLower(TfStringGetSuffix(converted)))) return converted;
 #endif
     return {};
+}
+HdUEImage HdUEReadImageFloats(const std::string& file, const std::function<bool(int, int)>& accept) {
+#if defined(HDUE_HOUDINI)
+    const auto input = OIIO::ImageInput::open(file);
+    if (!input) {
+        OIIO::geterror();  // retrieved, or OpenImageIO prints it unattributed when the process ends
+        return {};
+    }
+    // The header first: its size is allocated before reading, so a bad header cannot ask for tens of GB. Only the
+    // first four channels are read (a sampler reads no more): a render's EXR can hold dozens.
+    const auto& spec = input->spec();
+    const int channels = std::min(spec.nchannels, 4);
+    if (channels <= 0 || spec.depth > 1 || !accept(spec.width, spec.height)) return {};
+    HdUEImage image;
+    image.texels.resize(size_t(spec.width) * spec.height * channels);
+    if (!input->read_image(0, 0, 0, channels, OIIO::TypeDesc::FLOAT, image.texels.data())) {
+        TF_WARN("hdUE cannot read %s: %s", file.c_str(), input->geterror().c_str());
+        return {};
+    }
+    image.width = spec.width;
+    image.height = spec.height;
+    image.channels = channels;
+    return image;
+#else
+    (void)file;
+    (void)accept;
+    return {};
+#endif
 }
 PXR_NAMESPACE_CLOSE_SCOPE

@@ -734,23 +734,25 @@ std::string textureFile(HdUEState& state, const std::string& file, bool convert 
     return convert ? HdUELinearRec709Texture(it->second.UncheckedGet<std::string>(), colorSpace)
                    : it->second.UncheckedGet<std::string>();
 }
-// A displacement image as floats; empty when it cannot be read.
-HdUEImage displacementImage(const std::string& file) {
+// Whether a displacement image's header size can be read: the size is allocated before reading, so refuse what no GPU
+// texture could hold (16384, the D3D12 2D limit the backend uses) and a bad header cannot ask for tens of GB.
+bool displacementSizeOk(const std::string& file, int width, int height) {
+    constexpr int maxSize = 16384;
+    if (width > 0 && height > 0 && width <= maxSize && height <= maxSize) return true;
+    HdUEWarnOnce("hdUE skips the displacement image " + file + ": " + std::to_string(width) + "x" +
+                 std::to_string(height) + " is outside 1-" + std::to_string(maxSize));
+    return false;
+}
+// A displacement image through USD's image readers and asset resolver: builds without Houdini have no OpenImageIO.
+HdUEImage hioImage(const std::string& file) {
     HdUEImage image;
-    const auto source = file.empty() ? nullptr : HioImage::OpenForReading(file);
+    const auto source = HioImage::OpenForReading(file);
     if (!source) return image;
     HioImage::StorageSpec spec;
     spec.width = source->GetWidth();
     spec.height = source->GetHeight();
     spec.format = source->GetFormat();
-    // The header's size is allocated before reading: refuse what no GPU texture could hold (16384, the D3D12 2D limit
-    // the backend uses), so a bad header cannot ask for tens of GB.
-    if (spec.width <= 0 || spec.height <= 0 || spec.width > 16384 || spec.height > 16384 ||
-        source->GetBytesPerPixel() <= 0) {
-        HdUEWarnOnce("hdUE skips the displacement image " + file + ": " + std::to_string(spec.width) + "x" +
-                     std::to_string(spec.height) + " is outside 1-16384");
-        return image;
-    }
+    if (source->GetBytesPerPixel() <= 0 || !displacementSizeOk(file, spec.width, spec.height)) return image;
     std::vector<uint8_t> raw(size_t(spec.width) * spec.height * source->GetBytesPerPixel());
     spec.data = raw.data();
     const auto type = HioGetHioType(spec.format);
@@ -778,6 +780,19 @@ HdUEImage displacementImage(const std::string& file) {
     image.height = spec.height;
     image.channels = HioGetComponentCount(spec.format);
     return image;
+}
+// A displacement image as floats; empty when it cannot be read.
+HdUEImage displacementImage(const std::string& file) {
+    if (file.empty()) return {};
+#if defined(HDUE_HOUDINI)
+    // Read as UE reads its textures. USD's EXR reader knows only the R, G, B, A and Y channels: the C.Z plane of a
+    // single-channel Houdini image (each of Houdini's own *_height.rat maps, converted) read as zeros and displaced
+    // nothing, silently. A path OpenImageIO cannot open (one only USD's asset resolver opens) goes to USD's readers.
+    auto image =
+        HdUEReadImageFloats(file, [&](int width, int height) { return displacementSizeOk(file, width, height); });
+    if (!image.texels.empty()) return image;
+#endif
+    return hioImage(file);
 }
 void prepareMaterials(HdUEState& state, ScenePacket& packet) {
     const auto nativeMaterials = state.setting<VtDictionary>("nativeMaterialAssets", {});

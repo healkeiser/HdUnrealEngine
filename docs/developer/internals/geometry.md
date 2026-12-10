@@ -16,6 +16,8 @@ The Preview Surface `displacement` input and MaterialX `ND_displacement_float` a
 
 Dicing is `HdUEDiceLevels` in `src/hydra/displacement.h`: levels until the triangle count reaches $\min(\text{texels} / 2,\ 2^{20})$.
 
+Houdini builds read the displacement image with OpenImageIO (`HdUEReadImageFloats`), as UE reads a texture: a lone channel whatever its name (`ExrImageWrapper.cpp`). USD's EXR reader, which usdview builds still use, knows only the R, G, B, A and Y channels: Houdini's image library names a single-channel plane C.Z, so a converted `*_height.rat` read as zeros. [materialx/displacement_rat](https://github.com/healkeiser/HdUnrealEngine/blob/main/samples/conformance/materialx/displacement_rat.usda) checks it.
+
 ## Meshes and instancing
 
 Generic Hydra translation supports meshes, cameras, materials, and distant, sphere, rect, disk, cylinder, and dome lights.

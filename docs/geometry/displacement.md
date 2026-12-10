@@ -11,7 +11,7 @@ A flat plate displaced by a 128 x 128 bump texture, at three heights (Path Trace
 1. Connect a height to the material's displacement:
     - UsdPreviewSurface: its **Displacement** input (`inputs:displacement`), a distance in the mesh's units.
     - MaterialX: a **MaterialX Displacement** node on the material's displacement output. The height is its `displacement` times its `scale`.
-2. For a texture, read it with a UsdUVTexture (or MaterialX image) through the mesh's UVs. Its **Scale** sets the height: the sample's texture at scale 0.6 raises the white bumps 0.6 m.
+2. For a texture, read it with a UsdUVTexture (or MaterialX image) through the mesh's UVs. Its **Scale** sets the height: the sample's texture at scale 0.6 raises the white bumps 0.6 m. Houdini's own height maps (`$HFS/houdini/pic/texture/*_height.rat`) work as they are: a single-channel image is read whatever its channel is named, as UE reads it.
 3. Render. There is no setting to turn on: every mesh whose material displaces is displaced.
 
 A **MaterialX Image** at its default signature (Color) makes Houdini write a vector displacement (`ND_displacement_vector3`). hdUE displaces along the normal by the image's first channel (red), as UE's MaterialX importer reads it: a grey height map gives the same result as with the Float signature.

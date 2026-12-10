@@ -1,0 +1,96 @@
+#usda 1.0
+(
+    doc = """MaterialX displacement from a single-channel 16-bit float .rat, the format of Houdini's own height maps
+(houdini/pic/texture/*_height.rat), through a MtlX Image at its default (colour) signature. hdUE converts the .rat
+with Houdini's image library, which names the channel C.Z; USD's EXR reader read that channel as zeros, so the quad
+was not displaced, without a warning. The texture is 0.5 everywhere and the scale 2: the quad moves 1 unit toward the
+camera and projects 10/9 larger, its edge past x = 2.1."""
+    customLayerData = {
+        string conformance = """{
+ "schema": "MaterialX",
+ "feature": "displacement",
+ "frames": 1,
+ "checks": [
+  {
+   "name": "no MaterialX node left untranslated",
+   "log": "not translated",
+   "present": false
+  },
+  {
+   "name": "no displacement image skipped",
+   "log": "cannot displace",
+   "present": false
+  },
+  {
+   "name": "rat displacement reaches further",
+   "value": {
+    "region": [
+     2.05,
+     -0.8,
+     2.18,
+     0.8
+    ],
+    "stat": "coverage"
+   },
+   "min": 0.9
+  },
+  {
+   "name": "no quad reaches past 1 unit of displacement",
+   "value": {
+    "region": [
+     2.4,
+     -5,
+     2.6,
+     5
+    ],
+    "stat": "coverage"
+   },
+   "max": 0.05
+  }
+ ]
+}"""
+    }
+    metersPerUnit = 1
+    upAxis = "Y"
+    startTimeCode = 1
+    endTimeCode = 1
+    timeCodesPerSecond = 24
+    renderSettingsPrimPath = "/Render/Settings"
+    subLayers = [@../common/stage.usda@]
+)
+def Material "Rat"
+{
+    token outputs:mtlx:surface.connect = </Rat/S.outputs:out>
+    token outputs:mtlx:displacement.connect = </Rat/D.outputs:out>
+    def Shader "S"
+    {
+        uniform token info:id = "ND_standard_surface_surfaceshader"
+        token outputs:out
+    }
+    def Shader "D"
+    {
+        uniform token info:id = "ND_displacement_vector3"
+        vector3f inputs:displacement.connect = </Rat/image.outputs:out>
+        float inputs:scale = 2
+        token outputs:out
+    }
+    def Shader "image"
+    {
+        uniform token info:id = "ND_image_color3"
+        asset inputs:file = @../textures/height_half_mono.rat@
+        color3f outputs:out
+    }
+}
+def Mesh "Quad" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+    int[] faceVertexCounts = [4]
+    int[] faceVertexIndices = [0, 1, 2, 3]
+    point3f[] points = [(-2, -1, 0), (2, -1, 0), (2, 1, 0), (-2, 1, 0)]
+    uniform token subdivisionScheme = "none"
+    texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+        interpolation = "vertex"
+    )
+    rel material:binding = </Rat>
+}

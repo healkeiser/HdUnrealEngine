@@ -5,10 +5,12 @@
 // and no space its heuristics know), or with HDUE_COLOR_MANAGEMENT=0.
 #include "pxr/pxr.h"
 #include "pxr/base/gf/vec3f.h"
+#include <functional>
 #include <string>
 #include <vector>
 
 PXR_NAMESPACE_OPEN_SCOPE
+struct HdUEImage;  // displacement.h
 // Whether converting to the scene_linear colour space is needed.
 bool HdUESceneLinearIsRec709();
 // Linear Rec.709 RGBA pixels (UE's output) to scene_linear, in place.
@@ -35,4 +37,11 @@ std::string HdUELinearRec709Texture(const std::string& file, const std::string& 
 // empty when it cannot be made readable. An image inside a package (x.usdz[maps/a.png]) is copied out to the cache
 // first, in every build.
 std::string HdUEDecodableTexture(const std::string& file);
+// An image's first subimage as floats, its first four channels in OpenImageIO's order (R, G, B, A first, others by
+// position). A lone channel is read
+// whatever its name, as UE's EXR reader takes it (ExrImageWrapper.cpp): Houdini names a single-channel image's plane
+// C.Z, which USD's own EXR reader reads as zeros. accept(width, height) is asked before the pixels are read and
+// refuses the image by returning false. Empty when refused or unreadable, and in builds without Houdini (no
+// OpenImageIO).
+HdUEImage HdUEReadImageFloats(const std::string& file, const std::function<bool(int, int)>& accept);
 PXR_NAMESPACE_CLOSE_SCOPE

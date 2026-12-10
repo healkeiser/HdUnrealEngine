@@ -5,3 +5,4 @@
 *.ies text
 *.hda binary
 *.vdb binary
+*.rat binary
