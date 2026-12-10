@@ -138,6 +138,7 @@ The HDK only guarantees its ABI within one Houdini daily build. `Build-Houdini.p
 | v0.2.0 to v0.6.0 | Houdini 22.0.368 | 22.0.368 |
 | v0.6.1 | Houdini 22.0.368 | 22.0.368; the viewport's frame route also on 22.0.508, with a delegate compiled against it |
 | v0.7.0 | Houdini 22.0.368 | 22.0.368 |
+| v0.7.1 | Houdini 22.0.368 | 22.0.368 |
 
 ## Unreal Engine versions
 
