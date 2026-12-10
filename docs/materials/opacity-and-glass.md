@@ -103,6 +103,18 @@ Light travelling through the glass reaches **Transmission Color** after **Transm
 !!! note
     At **Transmission Depth** 0 (the Standard Surface default), **Transmission Color** tints the glass at its surface, without absorption inside: both render modes show the same tint whatever the object's thickness. Set a depth for the colour to deepen with thickness, as in a bottle. UE's Path Tracer reads a surface tint as one only while every channel is under 0.99, so hdUE scales a brighter colour down to it, keeping its hue: at most 1% darker than authored.
 
+## Shadows
+
+In the Path Tracer, glass and other see-through surfaces cast shadows, and light focused through glass brightens parts of them (caustics, noisy at low sample counts).
+
+In Realtime, translucent surfaces (glass, and Preview Surface opacity below 1) cast no shadow, as in UE with its defaults:
+
+- UE's shadow maps leave translucent materials out unless the material has **Cast Dynamic Shadow as Masked** on (`FMaterial::ShouldCastDynamicShadows`). It is off by default, UE's USD and MaterialX importers do not set it, and it changes the material's compiled shaders, which hdUE's runtime cannot rebuild.
+- UE's own translucent shadows are per-object Fourier opacity maps (**Cast Volumetric Translucent Shadow** on the mesh), which UE's [Lit Translucency](https://dev.epicgames.com/documentation/unreal-engine/lit-translucency-in-unreal-engine) page says ring on more opaque translucency; coloured glass shadows need lights baked with Lightmass. hdUE sets neither.
+- UE's ray traced translucent shadows (`r.RayTracing.Shadows.Translucency`, off by default, "very expensive") gave no shadow in hdUE's runtime either.
+
+Render in the Path Tracer when the shadow of glass matters.
+
 ## Alpha behind glass
 
 The beauty's alpha behind glass is the alpha of what the glass shows: an opaque object seen through a pane keeps alpha 1, so you can composite it over a background. See [Alpha](../output/alpha.md).
@@ -134,6 +146,7 @@ How to get these looks on a MaterialX Standard Surface. Inputs not listed stay a
 | Glass does not bend light | The material is **thin_walled**, or its **Specular IOR** is 1 | Turn **thin_walled** off on a closed, solid object; set the IOR |
 | Everything behind a window pane is shifted or distorted | The pane is a single surface without **thin_walled**: light enters the glass and never leaves it | Turn **thin_walled** on, or model the pane with thickness |
 | Frosted glass loses its refraction above a roughness | Ray Traced translucency fades out above **Max Roughness** (0.6) | Raise **Max Roughness**, or check in the Path Tracer |
+| Glass casts no shadow in Realtime | UE's realtime shadows leave translucent materials out ([Shadows](#shadows)) | Render in the Path Tracer |
 | A prim's `displayOpacity` varies per point but renders uniform, with a warning | A material carries one opacity | Bind a material with an opacity texture |
 | Cutout foliage thins with distance in Realtime | Distant pixels read smaller mips | See [Preview Surface troubleshooting](preview-surface.md#troubleshooting) |
 
